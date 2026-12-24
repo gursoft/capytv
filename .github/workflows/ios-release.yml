@@ -65,11 +65,7 @@ jobs:
           python3 scripts/asc_setup.py
 
       - name: Xcode projesini üret
-        run: |
-          brew install xcodegen
-          cd iosApp && xcodegen
-          pod --version || sudo gem install cocoapods
-          pod install --repo-update
+        run: scripts/ios-project.sh
 
       # Arşiv imzasız derlenir; imza yalnızca dışa aktarırken Apple'ın bulut dağıtım sertifikasıyla atılır.
       # (İmzalı arşiv her çalışmada hesaba yeni bir "Apple Development: Created via API" sertifikası ekliyordu.)

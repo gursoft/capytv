@@ -32,9 +32,7 @@ jobs:
         run: |
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1); [ -z "$X" ] || sudo xcode-select -s "$X"; xcodebuild -version
       - name: Xcode projesi
-        run: |
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-          cd iosApp && xcodegen && pod install --repo-update
+        run: scripts/ios-project.sh
       - name: Simülatör için derle
         run: |
           chmod +x gradlew; mkdir -p build
