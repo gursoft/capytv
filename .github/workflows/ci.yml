@@ -50,8 +50,9 @@ jobs:
             if [ $s = splash ]; then sleep 2; else sleep 16; fi
             xcrun simctl io $U screenshot shots/$s.png || true
           done
-          sleep 20; python3 scripts/crashes.py
+          sleep 20; python3 scripts/crashes.py | tee crashes.txt
           for f in shots/*.txt; do if grep -qiE "exception|fatal|uncaught" $f; then echo "=== $f"; grep -iE -A25 "exception|fatal|uncaught" $f | cut -c1-260 | head -40; fi; done
+          if [ -s crashes.txt ]; then echo "::error::Uygulama çöktü"; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekranlar, path: shots }

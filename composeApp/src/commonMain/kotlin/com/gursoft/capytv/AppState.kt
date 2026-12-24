@@ -165,31 +165,33 @@ class AppState(val p: Platform) {
     /* ---------- İçerik ---------- */
     private fun allowed(group: String, adult: Boolean): Boolean =
         group !in settings.hiddenGroups && !(adult && (settings.hideAdult || profile.kids)) && (!profile.kids || !kidsOnly || KIDS.containsMatchIn(group))
+    /** İçeriği değiştirebilen her şey: kaynaklar, listeler, gizli gruplar, profil */
+    private fun contentKeys() = listOf(saved.sources, catalogs.toMap(), settings.hiddenGroups, settings.hideAdult, saved.profiles, saved.active)
     /** Çocuk profili: listede çocuk grubu varsa yalnız onlar görünür */
-    private val kidsOnly by derivedStateOf { profile.kids && catalogs.values.any { c -> c.channels.any { KIDS.containsMatchIn(it.group) } || c.movies.any { KIDS.containsMatchIn(it.group) } } }
-    val channels by derivedStateOf { saved.sources.flatMap { catalogs[it.id]?.channels ?: emptyList() }.filter { allowed(it.group, it.adult) } }
-    val movies by derivedStateOf { saved.sources.flatMap { catalogs[it.id]?.movies ?: emptyList() }.filter { allowed(it.group, it.adult) } }
-    val shows by derivedStateOf { saved.sources.flatMap { catalogs[it.id]?.shows ?: emptyList() }.filter { allowed(it.group, it.adult) } }
-    private val channelIndex by derivedStateOf { channels.associateBy { it.id } }
-    private val movieIndex by derivedStateOf { movies.associateBy { it.id } }
-    private val showIndex by derivedStateOf { shows.associateBy { it.id } }
+    private val kidsOnly by Memo({ contentKeys() }) { profile.kids && catalogs.values.any { c -> c.channels.any { KIDS.containsMatchIn(it.group) } || c.movies.any { KIDS.containsMatchIn(it.group) } } }
+    val channels by Memo({ contentKeys() }) { saved.sources.flatMap { catalogs[it.id]?.channels ?: emptyList() }.filter { allowed(it.group, it.adult) } }
+    val movies by Memo({ contentKeys() }) { saved.sources.flatMap { catalogs[it.id]?.movies ?: emptyList() }.filter { allowed(it.group, it.adult) } }
+    val shows by Memo({ contentKeys() }) { saved.sources.flatMap { catalogs[it.id]?.shows ?: emptyList() }.filter { allowed(it.group, it.adult) } }
+    private val channelIndex by Memo({ listOf(channels) }) { channels.associateBy { it.id } }
+    private val movieIndex by Memo({ listOf(movies) }) { movies.associateBy { it.id } }
+    private val showIndex by Memo({ listOf(shows) }) { shows.associateBy { it.id } }
     fun channel(id: String) = channelIndex[id]
     fun movie(id: String) = movieIndex[id]
     fun show(id: String) = showIndex[id]
-    val channelGroups by derivedStateOf { channels.map { it.group }.filter { it.isNotEmpty() }.distinct() }
-    val movieGroups by derivedStateOf { movies.map { it.group }.filter { it.isNotEmpty() }.distinct() }
-    val showGroups by derivedStateOf { shows.map { it.group }.filter { it.isNotEmpty() }.distinct() }
-    val allGroups by derivedStateOf { catalogs.values.flatMap { c -> c.channels.map { it.group } + c.movies.map { it.group } + c.shows.map { it.group } }.filter { it.isNotEmpty() }.distinct().sorted() }
-    val favorites by derivedStateOf { mine.favorites.mapNotNull { channelIndex[it] } }
-    val continuing by derivedStateOf { mine.history.filter { it.unfinished } }
-    val freshMovies by derivedStateOf { movies.sortedByDescending { it.added }.take(20) }
-    val freshShows by derivedStateOf { shows.sortedByDescending { it.added }.take(20) }
-    val topMovies by derivedStateOf { movies.filter { it.rating > 0 }.sortedByDescending { it.rating }.take(10) }
-    val topShows by derivedStateOf { shows.filter { it.rating > 0 }.sortedByDescending { it.rating }.take(9) }
-    val sportChannels by derivedStateOf { channels.filter { SPORT.containsMatchIn(it.group) || SPORT.containsMatchIn(it.name) } }
+    val channelGroups by Memo({ listOf(channels) }) { channels.map { it.group }.filter { it.isNotEmpty() }.distinct() }
+    val movieGroups by Memo({ listOf(movies) }) { movies.map { it.group }.filter { it.isNotEmpty() }.distinct() }
+    val showGroups by Memo({ listOf(shows) }) { shows.map { it.group }.filter { it.isNotEmpty() }.distinct() }
+    val allGroups by Memo({ listOf(catalogs.toMap()) }) { catalogs.values.flatMap { c -> c.channels.map { it.group } + c.movies.map { it.group } + c.shows.map { it.group } }.filter { it.isNotEmpty() }.distinct().sorted() }
+    val favorites by Memo({ listOf(mine.favorites, channels) }) { mine.favorites.mapNotNull { channelIndex[it] } }
+    val continuing by Memo({ listOf(mine.history) }) { mine.history.filter { it.unfinished } }
+    val freshMovies by Memo({ listOf(movies) }) { movies.sortedByDescending { it.added }.take(20) }
+    val freshShows by Memo({ listOf(shows) }) { shows.sortedByDescending { it.added }.take(20) }
+    val topMovies by Memo({ listOf(movies) }) { movies.filter { it.rating > 0 }.sortedByDescending { it.rating }.take(10) }
+    val topShows by Memo({ listOf(shows) }) { shows.filter { it.rating > 0 }.sortedByDescending { it.rating }.take(9) }
+    val sportChannels by Memo({ listOf(channels) }) { channels.filter { SPORT.containsMatchIn(it.group) || SPORT.containsMatchIn(it.name) } }
     /** Son izlenen yapım ve ona benzeyenler */
-    val because by derivedStateOf {
-        val h = mine.history.firstOrNull { it.kind == Kind.Movie || it.kind == Kind.Episode } ?: return@derivedStateOf null
+    val because by Memo({ listOf(mine.history, movies, shows) }) {
+        val h = mine.history.firstOrNull { it.kind == Kind.Movie || it.kind == Kind.Episode } ?: return@Memo null
         val sim = if (h.kind == Kind.Movie) movieIndex[h.id]?.let(::similarMovies)?.map { it as Any } else showIndex[h.parent]?.let(::similarShows)?.map { it as Any }
         if (sim.isNullOrEmpty()) null else h.title to sim
     }
