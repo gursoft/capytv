@@ -101,7 +101,7 @@ for it in [x for x in P["items"] if "period" in x]:
     if st != 200 or not res.get("data"):
         must("  ülkeler", *api("POST", "/v1/subscriptionAvailabilities", {"data": {"type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {"subscription": rel("subscriptions", pid), "availableTerritories": {"data": [{"type": "territories", "id": t} for t in TERR]}}}}))
     n = len(every(f"/v1/subscriptions/{pid}/prices?limit=200"))
-    if n < len(TERR):
+    if n < len(TERR) + 1:  # Çin'de satılmaz ama abonelik fiyatı her ülke için ister
         pp = point(f"/v1/subscriptions/{pid}/pricePoints?filter[territory]=USA&limit=8000", it["usd"])
         if pp:
             st1, r1 = api("GET", f"/v1/subscriptions/{pid}/prices?include=territory&limit=200")
@@ -109,11 +109,13 @@ for it in [x for x in P["items"] if "period" in x]:
             ids = [("USA", pp)] + [(x["relationships"]["territory"]["data"]["id"], x["id"]) for x in every(f"/v1/subscriptionPricePoints/{pp}/equalizations?include=territory&limit=200")]
             ok = 0
             for terr, x in ids:
-                if terr in done or terr not in TERR: continue
+                if terr in done: continue
                 st, res = api("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices", "attributes": {"preserveCurrentPrice": False}, "relationships": {"subscription": rel("subscriptions", pid), "subscriptionPricePoint": rel("subscriptionPricePoints", x)}}})
                 if st in (200, 201): ok += 1
                 else: print("  fiyat", terr, st, json.dumps(res)[:300]); time.sleep(1)
             print("  fiyat yazılan ülke:", ok, "önceden:", len(done))
+    # Durum bazen eksik görünür kalır; yeniden kaydetmek tazeler
+    must("  yeniden kaydedildi", *api("PATCH", f"/v1/subscriptions/{pid}", {"data": {"type": "subscriptions", "id": pid, "attributes": {"reviewNote": P["note"]}}}))
     st, res = api("GET", f"/v1/subscriptions/{pid}/appStoreReviewScreenshot")
     shot("subscriptionAppStoreReviewScreenshots", "subscription", "subscriptions", pid, st == 200 and res.get("data"))
 
