@@ -54,10 +54,10 @@ def rel(t, i): return {"data": {"type": t, "id": i}}
 must("İçerik hakkı beyanı", *api("PATCH", f"/v1/apps/{APP_ID}", {"data": {"type": "apps", "id": APP_ID, "attributes": {"contentRightsDeclaration": META["contentRights"]}}}))
 INFO = next(i for i in every(f"/v1/apps/{APP_ID}/appInfos") if i["attributes"].get("appStoreState") != "READY_FOR_SALE")["id"]
 st, res = api("GET", f"/v1/appInfos/{INFO}/ageRatingDeclaration")
-A = res["data"]; have = A["attributes"]
+A = res["data"]; have = A["attributes"]; print("Sorular:", have)
 no = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy", "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"]
 val = {k: "NONE" for k in no}
-val.update({k: False for k in ("advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "ageAssurance", "unrestrictedWebAccess", "userGeneratedContent")})
+val.update({k: False for k in ("advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "ageAssurance", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia")})
 val["parentalControls"] = True   # PIN, çocuk profili ve günlük süre
 # Örnek filmler (Sintel, Tears of Steel) çizgi/fantastik dövüş sahneleri içerir
 val["violenceCartoonOrFantasy"] = "INFREQUENT_OR_MILD"
