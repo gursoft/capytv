@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
     /** Uygulamadan çıkınca yayın küçük pencerede sürer */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint(); val app = Graph.get(this).second
-        if (app.item != null && app.snap.playing && app.settings.pipLeave && app.top != Screen.Multi) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
+        if (app.premium && app.item != null && app.snap.playing && app.settings.pipLeave && app.top != Screen.Multi) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
     }
     override fun onPictureInPictureModeChanged(on: Boolean, c: Configuration) { super.onPictureInPictureModeChanged(on, c); Graph.get(this).second.pipWindow = on }
     override fun onDestroy() { Graph.get(this).first.let { if (it.activity === this) it.activity = null }; super.onDestroy() }

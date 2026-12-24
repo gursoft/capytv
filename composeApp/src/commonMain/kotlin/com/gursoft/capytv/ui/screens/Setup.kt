@@ -122,7 +122,7 @@ fun Profiles(app: AppState) {
             items(app.saved.profiles, key = { it.id }) { pr -> Box(Modifier.height(230.dp).clip(RoundedCornerShape(18.dp)).tap(pr.name) { if (edit) form = pr else app.choose(pr) }) {
                 Scene(scene(pr.art), Modifier.fillMaxSize())
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(fade(Color.Transparent, Color(0xE016070C))).padding(14.dp, 60.dp, 14.dp, 12.dp)) { Title(pr.name, 32, lines = 1); Txt(if (pr.kids) t("Çocuk profili", "Kids profile") else t("Tüm içerikler", "All content"), 14, 400, C.soft) }
-                if (edit || pr.locked) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).background(Color(0xB316070C), CircleShape), Alignment.Center) { Ic(if (edit) I.menu else I.lock, 17.dp) } } }
+                if (edit || pr.locked || app.profileLocked(pr)) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).background(Color(0xB316070C), CircleShape), Alignment.Center) { Ic(if (edit) I.menu else if (app.profileLocked(pr)) I.crown else I.lock, 17.dp) } } }
             item(span = { GridItemSpan(2) }) { Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(12.dp)) {
                 Btn(t("Profil ekle", "Add profile"), Modifier.weight(1f), if (app.canAddProfile) I.plus else I.crown, false) { app.guarded { if (app.canAddProfile) form = Profile(app.newId(), "", sceneNames().random()) else app.open(Screen.Premium) } }
                 Btn(if (edit) t("Bitti", "Done") else t("Düzenle", "Edit"), Modifier.weight(1f), primary = false) { app.guarded { edit = !edit } } } }

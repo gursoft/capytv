@@ -110,7 +110,7 @@ fun MovieDetail(app: AppState, id: String) {
     val similar = remember(m, app.movies) { app.similarMovies(m) }
     LazyColumn(Modifier.fillMaxSize().background(C.ground), contentPadding = PaddingValues(bottom = 40.dp + bottomInset())) {
         item { Box { Backdrop(img, m.name, m.group, 440.dp)
-            Column { DetailTop(app) { IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV"), bg = dark) { app.open(Screen.Remote) }; IconBtn(if (id in app.mine.list) I.check else I.plus, t("Listem", "My list"), bg = dark) { app.toggleList(id) } }
+            Column { DetailTop(app) { IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV"), bg = dark) { app.openRemote() }; IconBtn(if (id in app.mine.list) I.check else I.plus, t("Listem", "My list"), bg = dark) { app.toggleList(id) } }
                 Spacer(Modifier.height(210.dp))
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Title(m.name, if (m.name.length > 20) 46 else 66, lines = 3)

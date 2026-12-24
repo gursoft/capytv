@@ -102,7 +102,12 @@ class AppState(val p: Platform) {
 
     /* ---------- Gezinme ---------- */
     val top: Screen get() = stack.last()
-    fun open(s: Screen) { if (stack.last() != s) stack += s }
+    fun open(s: Screen) {
+        if (stack.last() == s) return
+        // Küçük pencere yoksa oynatıcıdan başka sayfaya geçince yayın arkada gizlice sürmesin
+        if (!premium && top == Screen.Play && s != Screen.StreamTest && s !is Screen.Pin) { fullscreen(false); player.pause() }
+        stack += s
+    }
     fun back() { if (stack.size > 1) { if (stack.last() == Screen.Play) leavePlayer(); stack.removeAt(stack.lastIndex) } }
     fun home(t: Int = 0) { if (top == Screen.Play) leavePlayer(); stack.clear(); stack += Screen.Tabs; tab = t }
     fun say(s: String) { toast = s; scope.launch { delay(2600); if (toast == s) toast = null } }
@@ -115,6 +120,8 @@ class AppState(val p: Platform) {
     val activeSources: List<Source> get() = freeSources(saved.sources, premium)
     val canAddSource: Boolean get() = premium || saved.sources.none { it.type != SourceType.Demo }
     fun addSourcePage() { if (canAddSource) open(Screen.AddSource) else open(Screen.Premium) }
+    fun openRemote() = withPremium { open(Screen.Remote) }
+    fun cast() = withPremium { p.showCast() }
     fun openMulti() = withPremium { if (item != null) stop(); if (top == Screen.Play) stack.removeAt(stack.lastIndex); open(Screen.Multi) }
 
     /* ---------- Kaynaklar ---------- */
@@ -315,7 +322,7 @@ class AppState(val p: Platform) {
     /** Aşağı ok: ekran kapanır, yayın küçük pencerede sürer. */
     fun minimize() {
         val i = item
-        if (i == null || failed || !settings.pipDown || (tab == 1 && i.live)) { back(); return }
+        if (i == null || failed || !premium || !settings.pipDown || (tab == 1 && i.live)) { back(); return }
         saveProgress(); fullscreen(false)
         if (player.pip()) pipWait = p.now() + 2_000 else closePlayPage()
     }
@@ -324,10 +331,10 @@ class AppState(val p: Platform) {
     /** Küçük pencereden oynatıcıya döner. */
     fun showPlayer() { if (item == null) return; if (Screen.Play in stack) { while (top != Screen.Play) stack.removeAt(stack.lastIndex) } else stack += Screen.Play }
     /** Uygulama içi küçük oynatıcı görünsün mü */
-    val mini: Boolean get() = item != null && !snap.pip && !failed && when (val s = top) { Screen.Play, Screen.Multi, Screen.StreamTest, Screen.Premium, is Screen.Pin -> false; Screen.Tabs -> !(tab == 1 && item?.live == true); else -> s != Screen.Welcome }
+    val mini: Boolean get() = premium && item != null && !snap.pip && !failed && when (val s = top) { Screen.Play, Screen.Multi, Screen.StreamTest, Screen.Premium, is Screen.Pin -> false; Screen.Tabs -> !(tab == 1 && item?.live == true); else -> s != Screen.Welcome }
     /** Android küçük penceresinde yalnız görüntü çizilir */
     var pipWindow by mutableStateOf(false)
-    fun pipLeave(on: Boolean) { settings { it.copy(pipLeave = on) }; player.pipAuto(on) }
+    fun pipLeave(on: Boolean) { settings { it.copy(pipLeave = on) }; player.pipAuto(on && premium) }
     fun stop() { pipWait = 0; saveProgress(); playerOrNull?.stop(); item = null; snap = PlayerSnap(); failed = false; retryIn = 0; p.keepAwake(false); speed.clear() }
 
     /** PIN, yaş ve süre sınırlarından geçirip açar. */
@@ -350,8 +357,8 @@ class AppState(val p: Platform) {
         val i = item ?: return
         val url = i.urls.getOrNull(urlIndex) ?: return
         loadedAt = p.now(); snap = PlayerSnap(buffering = true)
-        player.load(PlayRequest(url, i.live, at, i.title, i.sub, i.image, background = settings.background, autoPip = settings.pipLeave))
-        player.fill(settings.fill); p.keepAwake(true)
+        player.load(PlayRequest(url, i.live, at, i.title, i.sub, i.image, background = settings.background, autoPip = premium && settings.pipLeave))
+        player.airplay(premium); player.fill(settings.fill); p.keepAwake(true)
     }
     fun retry() { urlIndex = 0; tries = 0; failed = false; retryIn = 0; jumpTo = if (item?.live == true) 0 else snap.pos; load() }
     fun nextUrl() { val n = item?.urls?.size ?: return; if (n > 1) { urlIndex = (urlIndex + 1) % n; failed = false; retryIn = 0; tries = 0; load() } }
@@ -432,10 +439,11 @@ class AppState(val p: Platform) {
         mine { it.copy(history = (listOf(h) + it.history.filter { x -> x.id != h.id }).take(200)) }
     }
 
+    fun setPremium(on: Boolean) { update { it.copy(premium = on) }; playerOrNull?.let { it.airplay(on); it.pipAuto(on && settings.pipLeave) } }
     private fun tick() {
         val now = p.now()
         if (now - this.now > 5_000) this.now = now
-        val pre = p.premium(); if (pre >= 0 && (pre == 1) != saved.premium) update { it.copy(premium = pre == 1) }
+        val pre = p.premium(); if (pre >= 0 && (pre == 1) != saved.premium) setPremium(pre == 1)
         val i = item
         if (i != null) {
             val s = player.snap(); snap = s
@@ -557,6 +565,7 @@ class AppState(val p: Platform) {
     fun hash(pin: String): String { var h = 1469598103934665603uL; for (c in "capytv:$pin") { h = h xor c.code.toULong(); h *= 1099511628211uL }; return h.toString(16) }
     fun checkPin(pin: String) = hash(pin) == settings.pin
     fun choose(pr: Profile) {
+        if (profileLocked(pr)) { open(Screen.Premium); return }
         val go = { if (item != null) stop(); update { it.copy(active = pr.id) }; home() }
         val leaving = saved.profiles.firstOrNull { it.id == saved.active }?.kids == true && !pr.kids
         if (settings.pin.isNotEmpty() && (pr.locked || leaving)) open(Screen.Pin(pr.name, t("Bu profil için PIN'i gir.", "Enter the PIN for this profile."), false, go)) else go()
@@ -566,7 +575,9 @@ class AppState(val p: Platform) {
     fun saveProfile(pr: Profile) = update { it.copy(profiles = if (it.profiles.any { x -> x.id == pr.id }) it.profiles.map { x -> if (x.id == pr.id) pr else x } else it.profiles + pr) }
     fun removeProfile(id: String) = update { if (it.profiles.size < 2) it else it.copy(profiles = it.profiles.filter { x -> x.id != id }, data = it.data - id, active = if (it.active == id) it.profiles.first { x -> x.id != id }.id else it.active) }
 
-    val canAddProfile: Boolean get() = premium || saved.profiles.size < 2
+    val canAddProfile: Boolean get() = premium || saved.profiles.isEmpty()
+    /** Ücretsiz sürümde yalnız ilk profil açılır. */
+    fun profileLocked(pr: Profile) = !premium && pr.id != saved.profiles.firstOrNull()?.id
 
     companion object { val SUB_COLORS = listOf(0xFFFFFF, 0xFFE066, 0x9FDCFF) }
 }

@@ -69,6 +69,7 @@ class ExoPlayerImpl(private val ctx: Context, private val activity: () -> Activi
     /** Android küçük penceresi bütün uygulamayı küçültür: uygulama içindeyken kendi küçük oynatıcımız kullanılır. */
     override fun pip() = false
     override fun pipAuto(on: Boolean) {}
+    override fun airplay(on: Boolean) {}
     override fun pipEvent() = 0
     override fun stop() { exo?.stop(); exo?.clearMediaItems(); error = "" }
     override fun dispose() { session?.release(); session = null; view?.player = null; exo?.release(); exo = null; gone(this) }

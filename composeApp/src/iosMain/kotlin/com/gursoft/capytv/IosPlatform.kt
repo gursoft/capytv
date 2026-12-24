@@ -144,6 +144,6 @@ private suspend fun openDemo(app: AppState, name: String) {
         "person" -> app.open(Screen.Person("Derek de Lint"))
         "search" -> app.open(Screen.Search)
         "premium" -> app.open(Screen.Premium)
-        "mini" -> { app.playMovie(app.movies[0]); delay(4000); app.minimize() }
+        "mini" -> { app.playMovie(app.movies[0]); delay(4000); app.setPremium(true); app.minimize() }
     }
 }

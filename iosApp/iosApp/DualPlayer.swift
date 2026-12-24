@@ -26,7 +26,7 @@ final class DualPlayer: NSObject, IosPlayer, AVPictureInPictureControllerDelegat
     private var pipCtl: AVPictureInPictureController?
     private var request: PlayRequest?
     /// Küçük pencere: elle mi açıldı, açılıyor mu, dönüş mü istendi, biz mi kapattık
-    private var byHand = false, opening = false, restoring = false, closing = false, autoOn = true, event: Int32 = 0
+    private var byHand = false, opening = false, restoring = false, closing = false, autoOn = true, airOn = false, event: Int32 = 0
     private var pipOn: Bool { opening || pipCtl?.isPictureInPictureActive == true }
     private var ended = false, wanted = false, startAt: Int64 = 0, tag = 0
     private var speed: Float = 1, level: Float = 1, fillOn = false, size: Int32 = 1, color: Int32 = 0xFFFFFF
@@ -64,7 +64,7 @@ final class DualPlayer: NSObject, IosPlayer, AVPictureInPictureControllerDelegat
         let asset = AVURLAsset(url: u, options: ["AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": "CapyTV/1.0"]])
         let item = AVPlayerItem(asset: asset); let p = av ?? AVPlayer()
         p.replaceCurrentItem(with: item); audible = nil; legible = nil
-        p.volume = level; p.allowsExternalPlayback = true; p.usesExternalPlaybackWhileExternalScreenIsActive = true
+        p.volume = level; p.allowsExternalPlayback = airOn; p.usesExternalPlaybackWhileExternalScreenIsActive = airOn
         av = p; avView.video.player = p; avView.video.videoGravity = fillOn ? .resizeAspectFill : .resizeAspect; attach(); style()
         if r.main, pipCtl == nil, AVPictureInPictureController.isPictureInPictureSupported() { pipCtl = AVPictureInPictureController(playerLayer: avView.video); pipCtl?.delegate = self }
         pipCtl?.canStartPictureInPictureAutomaticallyFromInline = autoOn; pipCtl?.requiresLinearPlayback = r.live
@@ -129,6 +129,7 @@ final class DualPlayer: NSObject, IosPlayer, AVPictureInPictureControllerDelegat
         byHand = true; c.startPictureInPicture(); return true
     }
     func pipAuto(on: Bool) { autoOn = on; pipCtl?.canStartPictureInPictureAutomaticallyFromInline = on }
+    func airplay(on: Bool) { airOn = on; av?.allowsExternalPlayback = on; av?.usesExternalPlaybackWhileExternalScreenIsActive = on }
     func pipEvent() -> Int32 { defer { event = 0 }; return event }
     func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) { opening = true }
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { opening = false }

@@ -58,8 +58,10 @@ TERR = [t for t in TERR if t != "CHN"]
 print("Ülke:", len(TERR))
 
 def shot(kind, owner_rel, owner_type, pid, have):
-    if have: print("  inceleme görseli var"); return
     data = open(SHOT, "rb").read()
+    if have:
+        if have["attributes"].get("sourceFileChecksum") == hashlib.md5(data).hexdigest(): print("  inceleme görseli güncel"); return
+        api("DELETE", f"/v1/{kind}/{have['id']}")
     st, res = api("POST", f"/v1/{kind}", {"data": {"type": kind, "attributes": {"fileName": "premium.png", "fileSize": len(data)}, "relationships": {owner_rel: rel(owner_type, pid)}}})
     if not must("  inceleme görseli ayrıldı", st, res): return
     s = res["data"]

@@ -33,6 +33,8 @@ interface Player {
     /** Küçük pencereyi başlatır; bu yayında olmuyorsa false */
     fun pip(): Boolean
     fun pipAuto(on: Boolean)
+    /** Televizyona yansıtma (AirPlay) açık mı */
+    fun airplay(on: Boolean)
     /** Küçük pencerede olan: 0 yok, 1 uygulamaya dön, 2 kapatıldı. Okununca sıfırlanır. */
     fun pipEvent(): Int
     fun stop()

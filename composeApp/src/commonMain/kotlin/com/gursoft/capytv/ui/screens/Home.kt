@@ -101,7 +101,7 @@ fun Home(app: AppState) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp).height(48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Logo()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV")) { app.open(Screen.Remote) }
+                    IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV")) { app.openRemote() }
                     Box { IconBtn(I.bell, t("Hatırlatmalar", "Reminders")) { app.open(Screen.Alerts) }; val n = app.saved.reminders.size; if (n > 0) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(18.dp).background(C.live, CircleShape), Alignment.Center) { Txt("$n", 11, 700, Color.White, lines = 1) } }
                     IconBtn(I.search, t("Ara", "Search")) { app.open(Screen.Search) }
                     Box(Modifier.size(44.dp).clip(CircleShape).tap(t("Profil ve ayarlar", "Profile and settings")) { app.guarded { app.open(Screen.Settings) } }, Alignment.Center) { Scene(scene(app.profile.art), Modifier.size(32.dp).clip(CircleShape)) }
