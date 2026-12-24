@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, InnerClasses
+-dontwarn org.slf4j.**
+-keepclassmembers class com.gursoft.capytv.data.** { *** Companion; }
+-keepclasseswithmembers class com.gursoft.capytv.data.** { kotlinx.serialization.KSerializer serializer(...); }

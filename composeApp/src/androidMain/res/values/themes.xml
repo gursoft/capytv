@@ -1,0 +1,8 @@
+<resources>
+    <color name="icon_bg">#FFFFFF</color>
+    <style name="Theme.CapyTV" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/icon_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

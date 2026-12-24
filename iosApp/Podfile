@@ -1,0 +1,8 @@
+# MKV, TS ve AVI gibi biçimler için VLC. Önce xcodegen, sonra: pod install
+platform :ios, '16.0'
+project 'iosApp.xcodeproj'
+
+target 'iosApp' do
+  use_frameworks!
+  pod 'MobileVLCKit', '~> 3.6.0'
+end
