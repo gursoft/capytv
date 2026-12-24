@@ -10,7 +10,7 @@ on:
       runner:
         description: Makine (iOS derleyicisi)
         required: false
-        default: macos-26
+        default: macos-15
 
 concurrency:
   group: ios-release
