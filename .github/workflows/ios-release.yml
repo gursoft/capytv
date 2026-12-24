@@ -93,10 +93,15 @@ jobs:
             <key>destination</key><string>export</string>
           </dict></plist>
           PLIST
+          # Apple sunucusu zaman aşımına uğrarsa yeniden dener
+          for n in 1 2 3 4 5; do
+          rm -rf build/ipa
           xcodebuild -exportArchive -archivePath build/CapyTV.xcarchive -exportPath build/ipa \
             -exportOptionsPlist build/ExportOptions.plist -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          ls -la build/ipa
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" && break
+          echo "Deneme $n olmadı"; sleep 45
+          done
+          ls -la build/ipa/*.ipa
 
       - uses: actions/upload-artifact@v4
         with:
