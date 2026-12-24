@@ -64,9 +64,13 @@ def latest(path, name, typ):
     if v: items.append((name, typ, v[-1]["id"] if len(v) == 1 else max(v, key=lambda x: str(x["attributes"].get("version") or x["attributes"].get("createdDate") or ""))["id"]))
     else: problems.append("Sürümü yok: " + path)
 for g in every(f"/v1/apps/{APP_ID}/subscriptionGroups"):
+    print("Grup metinleri", [y["attributes"] for y in every(f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")])
     latest(f"/v1/subscriptionGroups/{g['id']}/versions", "subscriptionGroupVersion", "subscriptionGroupVersions")
     for x in every(f"/v1/subscriptionGroups/{g['id']}/subscriptions"):
-        print(x["attributes"]["productId"], x["attributes"]["state"]); latest(f"/v1/subscriptions/{x['id']}/versions", "subscriptionVersion", "subscriptionVersions")
+        print(x["attributes"]["productId"], x["attributes"]["state"], x["attributes"])
+        for part in ("subscriptionLocalizations", "appStoreReviewScreenshot", "subscriptionAvailability"):
+            a, r = api("GET", f"/v1/subscriptions/{x['id']}/{part}"); d = r.get("data"); print("  ", part, a, [y["attributes"] for y in d] if isinstance(d, list) else {k: v for k, v in (d or {}).get("attributes", {}).items() if k != "uploadOperations"} if d else str(r)[:200])
+        latest(f"/v1/subscriptions/{x['id']}/versions", "subscriptionVersion", "subscriptionVersions")
 for x in every(f"/v1/apps/{APP_ID}/inAppPurchasesV2"):
     print(x["attributes"]["productId"], x["attributes"]["state"]); latest(f"/v2/inAppPurchases/{x['id']}/versions", "inAppPurchaseVersion", "inAppPurchaseVersions")
 subs = every(f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS")
