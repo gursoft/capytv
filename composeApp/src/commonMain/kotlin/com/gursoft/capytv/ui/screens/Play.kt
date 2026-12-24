@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
@@ -199,7 +200,7 @@ private fun FullPlayer(app: AppState, i: PlayItem, onSheet: () -> Unit) {
 
 @Composable
 private fun Vertical(icon: String, v: Float, label: String, modifier: Modifier, set: (Float) -> Unit) = Column(modifier.offset(y = (-16).dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-    Box(Modifier.size(44.dp, 116.dp).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { set((1 - it.y / size.height).coerceIn(0.02f, 1f)) } }.pointerInput(Unit) { androidx.compose.foundation.gestures.detectVerticalDragGestures { c, _ -> set((1 - c.position.y / size.height).coerceIn(0.02f, 1f)) } }, Alignment.Center) {
+    Box(Modifier.size(44.dp, 116.dp).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { set((1 - it.y / size.height).coerceIn(0.02f, 1f)) } }.pointerInput(Unit) { detectVerticalDragGestures { c, _ -> set((1 - c.position.y / size.height).coerceIn(0.02f, 1f)) } }, Alignment.Center) {
         Box(Modifier.width(5.dp).fillMaxHeight().clip(CircleShape).background(Color(0x4DF5ECEA)), Alignment.BottomCenter) { Box(Modifier.fillMaxWidth().fillMaxHeight(v.coerceIn(0f, 1f)).background(C.sil)) } }
     Ic(icon, 20.dp)
 }
