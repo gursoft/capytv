@@ -46,12 +46,12 @@ jobs:
           xcrun simctl install $U build/dd/Build/Products/Debug-iphonesimulator/CapyTV.app
           mkdir -p shots
           for s in splash welcome add home live guide movies movie show play channel full multi library settings parental remote sports profiles pin person search; do
-            SIMCTL_CHILD_CAPY_SCREEN=$s xcrun simctl launch --terminate-running-process $U com.gursoft.capytv -AppleLanguages '(tr)' || true
+            SIMCTL_CHILD_CAPY_SCREEN=$s xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$s.txt" $U com.gursoft.capytv -AppleLanguages '(tr)' || true
             if [ $s = splash ]; then sleep 2; else sleep 16; fi
             xcrun simctl io $U screenshot shots/$s.png || true
           done
-          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i capy || true
-          cp ~/Library/Logs/DiagnosticReports/CapyTV* shots/ 2>/dev/null || true
+          sleep 20; python3 scripts/crashes.py
+          for f in shots/*.txt; do if grep -qiE "exception|fatal|uncaught" $f; then echo "=== $f"; grep -iE -A25 "exception|fatal|uncaught" $f | cut -c1-260 | head -40; fi; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekranlar, path: shots }
