@@ -8,6 +8,7 @@ import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.ComposeUIViewController
 import com.gursoft.capytv.core.DownloadState
+import com.gursoft.capytv.core.Plan
 import com.gursoft.capytv.core.Platform
 import com.gursoft.capytv.data.Source
 import com.gursoft.capytv.data.SourceType
@@ -27,6 +28,7 @@ import kotlin.coroutines.resume
 
 interface TextCallback { fun onResult(value: String?) }
 interface FlagCallback { fun onResult(ok: Boolean) }
+interface PlansCallback { fun onResult(list: List<Plan>) }
 
 /** iosApp/iosApp/DualPlayer.swift */
 interface IosPlayer : Player { fun surface(): UIView }
@@ -55,6 +57,11 @@ interface IosNative {
     fun biometrics(reason: String, done: FlagCallback)
     fun openUrl(url: String)
     fun share(text: String)
+    fun premium(): Int
+    fun plans(done: PlansCallback)
+    fun buy(id: String, done: TextCallback)
+    fun restorePurchases(done: FlagCallback)
+    fun manageSubscription()
 }
 
 class IosPlatform(private val n: IosNative) : Platform {
@@ -90,6 +97,11 @@ class IosPlatform(private val n: IosNative) : Platform {
     override suspend fun biometrics(reason: String): Boolean = flag { n.biometrics(reason, it) }
     override fun openUrl(url: String) = n.openUrl(url)
     override fun share(text: String) = n.share(text)
+    override fun premium() = n.premium()
+    override suspend fun plans(): List<Plan> = suspendCancellableCoroutine { c -> n.plans(object : PlansCallback { override fun onResult(list: List<Plan>) { if (c.isActive) c.resume(list) } }) }
+    override suspend fun buy(id: String): String = suspendCancellableCoroutine { c -> n.buy(id, object : TextCallback { override fun onResult(value: String?) { if (c.isActive) c.resume(value ?: "error") } }) }
+    override suspend fun restorePurchases(): Boolean = flag { n.restorePurchases(it) }
+    override fun manageSubscription() = n.manageSubscription()
     @Composable override fun Back(enabled: Boolean, onBack: () -> Unit) {}
 
     private suspend fun flag(call: (FlagCallback) -> Unit): Boolean = suspendCancellableCoroutine { c -> call(object : FlagCallback { override fun onResult(ok: Boolean) { if (c.isActive) c.resume(ok) } }) }
@@ -131,5 +143,7 @@ private suspend fun openDemo(app: AppState, name: String) {
         "pin" -> app.open(Screen.Pin("PIN", "1234", true) {})
         "person" -> app.open(Screen.Person("Derek de Lint"))
         "search" -> app.open(Screen.Search)
+        "premium" -> app.open(Screen.Premium)
+        "mini" -> { app.playMovie(app.movies[0]); delay(4000); app.minimize() }
     }
 }

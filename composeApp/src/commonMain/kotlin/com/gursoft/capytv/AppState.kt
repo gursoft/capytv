@@ -32,6 +32,7 @@ sealed interface Screen {
     data object Groups : Screen
     data object Alerts : Screen
     data object About : Screen
+    data object Premium : Screen
 }
 
 class PlayItem(
@@ -41,6 +42,13 @@ class PlayItem(
 
 private val SPORT = Regex("spor|sport|futbol|football|bein|maç|match|basket|tenis|tennis|f1|motor|nba|uefa|lig", RegexOption.IGNORE_CASE)
 private val KIDS = Regex("çocuk|cocuk|kids|child|cartoon|çizgi|cizgi|aile|family|anim|disney|bebek|junior", RegexOption.IGNORE_CASE)
+
+/** Premium yoksa örnek içerik ve eklenen ilk kaynak */
+fun freeSources(all: List<Source>, premium: Boolean): List<Source> {
+    if (premium) return all
+    val own = all.firstOrNull { it.type != SourceType.Demo }
+    return all.filter { it.type == SourceType.Demo || it.id == own?.id }
+}
 
 class AppState(val p: Platform) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -96,8 +104,18 @@ class AppState(val p: Platform) {
     val top: Screen get() = stack.last()
     fun open(s: Screen) { if (stack.last() != s) stack += s }
     fun back() { if (stack.size > 1) { if (stack.last() == Screen.Play) leavePlayer(); stack.removeAt(stack.lastIndex) } }
-    fun home(t: Int = 0) { if (Screen.Play in stack) leavePlayer(); stack.clear(); stack += Screen.Tabs; tab = t }
+    fun home(t: Int = 0) { if (top == Screen.Play) leavePlayer(); stack.clear(); stack += Screen.Tabs; tab = t }
     fun say(s: String) { toast = s; scope.launch { delay(2600); if (toast == s) toast = null } }
+
+    /* ---------- Premium ---------- */
+    val premium: Boolean get() = saved.premium
+    /** Premium yoksa tarifeleri açar. */
+    fun withPremium(go: () -> Unit) { if (premium) go() else open(Screen.Premium) }
+    /** Ücretsiz sürümde kendi listelerinden ilki (ve örnek içerik) kullanılır. */
+    val activeSources: List<Source> get() = freeSources(saved.sources, premium)
+    val canAddSource: Boolean get() = premium || saved.sources.none { it.type != SourceType.Demo }
+    fun addSourcePage() { if (canAddSource) open(Screen.AddSource) else open(Screen.Premium) }
+    fun openMulti() = withPremium { if (item != null) stop(); if (top == Screen.Play) stack.removeAt(stack.lastIndex); open(Screen.Multi) }
 
     /* ---------- Kaynaklar ---------- */
     fun newId() = p.now().toString(36) + Random.nextInt(1296).toString(36)
@@ -166,12 +184,12 @@ class AppState(val p: Platform) {
     private fun allowed(group: String, adult: Boolean): Boolean =
         group !in settings.hiddenGroups && !(adult && (settings.hideAdult || profile.kids)) && (!profile.kids || !kidsOnly || KIDS.containsMatchIn(group))
     /** İçeriği değiştirebilen her şey: kaynaklar, listeler, gizli gruplar, profil */
-    private fun contentKeys() = listOf(saved.sources, catalogs.toMap(), settings.hiddenGroups, settings.hideAdult, saved.profiles, saved.active)
+    private fun contentKeys() = listOf(saved.sources, saved.premium, catalogs.toMap(), settings.hiddenGroups, settings.hideAdult, saved.profiles, saved.active)
     /** Çocuk profili: listede çocuk grubu varsa yalnız onlar görünür */
     private val kidsOnly by Memo({ contentKeys() }) { profile.kids && catalogs.values.any { c -> c.channels.any { KIDS.containsMatchIn(it.group) } || c.movies.any { KIDS.containsMatchIn(it.group) } } }
-    val channels by Memo({ contentKeys() }) { saved.sources.flatMap { catalogs[it.id]?.channels ?: emptyList() }.filter { allowed(it.group, it.adult) } }
-    val movies by Memo({ contentKeys() }) { saved.sources.flatMap { catalogs[it.id]?.movies ?: emptyList() }.filter { allowed(it.group, it.adult) } }
-    val shows by Memo({ contentKeys() }) { saved.sources.flatMap { catalogs[it.id]?.shows ?: emptyList() }.filter { allowed(it.group, it.adult) } }
+    val channels by Memo({ contentKeys() }) { activeSources.flatMap { catalogs[it.id]?.channels ?: emptyList() }.filter { allowed(it.group, it.adult) } }
+    val movies by Memo({ contentKeys() }) { activeSources.flatMap { catalogs[it.id]?.movies ?: emptyList() }.filter { allowed(it.group, it.adult) } }
+    val shows by Memo({ contentKeys() }) { activeSources.flatMap { catalogs[it.id]?.shows ?: emptyList() }.filter { allowed(it.group, it.adult) } }
     private val channelIndex by Memo({ listOf(channels) }) { channels.associateBy { it.id } }
     private val movieIndex by Memo({ listOf(movies) }) { movies.associateBy { it.id } }
     private val showIndex by Memo({ listOf(shows) }) { shows.associateBy { it.id } }
@@ -294,7 +312,23 @@ class AppState(val p: Platform) {
 
     fun fullscreen(on: Boolean) { if (full != on) { full = on; p.fullscreen(on) } }
     fun leavePlayer() { saveProgress(); fullscreen(false); if (tab != 1 || item?.live != true) stop() }
-    fun stop() { saveProgress(); playerOrNull?.stop(); item = null; snap = PlayerSnap(); failed = false; retryIn = 0; p.keepAwake(false); speed.clear() }
+    /** Aşağı ok: ekran kapanır, yayın küçük pencerede sürer. */
+    fun minimize() {
+        val i = item
+        if (i == null || failed || !settings.pipDown || (tab == 1 && i.live)) { back(); return }
+        saveProgress(); fullscreen(false)
+        if (player.pip()) pipWait = p.now() + 2_000 else closePlayPage()
+    }
+    private var pipWait = 0L
+    private fun closePlayPage() { pipWait = 0; if (top == Screen.Play && stack.size > 1) stack.removeAt(stack.lastIndex) }
+    /** Küçük pencereden oynatıcıya döner. */
+    fun showPlayer() { if (item == null) return; if (Screen.Play in stack) { while (top != Screen.Play) stack.removeAt(stack.lastIndex) } else stack += Screen.Play }
+    /** Uygulama içi küçük oynatıcı görünsün mü */
+    val mini: Boolean get() = item != null && !snap.pip && !failed && when (val s = top) { Screen.Play, Screen.Multi, Screen.StreamTest, Screen.Premium, is Screen.Pin -> false; Screen.Tabs -> !(tab == 1 && item?.live == true); else -> s != Screen.Welcome }
+    /** Android küçük penceresinde yalnız görüntü çizilir */
+    var pipWindow by mutableStateOf(false)
+    fun pipLeave(on: Boolean) { settings { it.copy(pipLeave = on) }; player.pipAuto(on) }
+    fun stop() { pipWait = 0; saveProgress(); playerOrNull?.stop(); item = null; snap = PlayerSnap(); failed = false; retryIn = 0; p.keepAwake(false); speed.clear() }
 
     /** PIN, yaş ve süre sınırlarından geçirip açar. */
     private fun gate(adult: Boolean, title: String, go: () -> Unit) {
@@ -316,7 +350,7 @@ class AppState(val p: Platform) {
         val i = item ?: return
         val url = i.urls.getOrNull(urlIndex) ?: return
         loadedAt = p.now(); snap = PlayerSnap(buffering = true)
-        player.load(PlayRequest(url, i.live, at, i.title, i.sub, i.image, background = settings.background))
+        player.load(PlayRequest(url, i.live, at, i.title, i.sub, i.image, background = settings.background, autoPip = settings.pipLeave))
         player.fill(settings.fill); p.keepAwake(true)
     }
     fun retry() { urlIndex = 0; tries = 0; failed = false; retryIn = 0; jumpTo = if (item?.live == true) 0 else snap.pos; load() }
@@ -341,7 +375,7 @@ class AppState(val p: Platform) {
         }
     }
     fun canCatchUp(c: Channel, pr: Program) = c.archiveDays > 0 && pr.start < now && pr.start > now - c.archiveDays * Time.DAY
-    fun playCatchUp(c: Channel, pr: Program) = gate(c.adult, c.name) {
+    fun playCatchUp(c: Channel, pr: Program) = withPremium { gate(c.adult, c.name) {
         val s = saved.sources.firstOrNull { it.id == c.src } ?: return@gate
         val min = ((pr.end - pr.start) / Time.MIN).toInt() + 5; val start = pr.start - shift
         val urls = if (s.type == SourceType.Xtream) {
@@ -350,17 +384,17 @@ class AppState(val p: Platform) {
         } else listOf(c.xid.replace("{utc}", "${start / 1000}").replace("\${start}", "${start / 1000}").replace("{start}", "${start / 1000}").replace("{duration}", "${min * 60}")
             .replace("{lutc}", "${now / 1000}").replace("\${end}", "${(pr.end - shift) / 1000}").replace("{end}", "${(pr.end - shift) / 1000}").let { if (it.startsWith("http")) it else c.url + it })
         start(PlayItem(Kind.Recording, "${c.id}@${pr.start}", pr.title, "${c.name}, ${Time.hm(pr.start)}", c.logo, urls, false, progress("${c.id}@${pr.start}")?.pos ?: 0, channel = c, program = pr), true)
-    }
+    } }
     private fun local(id: String) = saved.downloads.firstOrNull { it.id == id && it.done }?.let { "${p.mediaDir}/${it.file}" }?.takeIf(Files::exists)
     fun playMovie(m: Movie, fromStart: Boolean = false) = gate(m.adult, m.name) {
         val h = progress(m.id)
         start(PlayItem(Kind.Movie, m.id, m.name, listOf(m.year, m.info?.genre ?: m.group).filter { it.isNotEmpty() }.joinToString(", "), m.poster, listOfNotNull(local(m.id), m.url), false,
             if (fromStart || h == null || !h.unfinished) 0 else h.pos, movie = m), true)
     }
-    fun playEpisode(s: Show, e: Episode, fromStart: Boolean = false) = gate(s.adult, s.name) {
+    fun playEpisode(s: Show, e: Episode, fromStart: Boolean = false, screen: Boolean = true) = gate(s.adult, s.name) {
         val h = progress(e.id)
         start(PlayItem(Kind.Episode, e.id, s.name, episodeLabel(e), e.image.ifEmpty { s.poster }, listOfNotNull(local(e.id), e.url), false,
-            if (fromStart || h == null || !h.unfinished) 0 else h.pos, show = s, episode = e, parent = s.id), true)
+            if (fromStart || h == null || !h.unfinished) 0 else h.pos, show = s, episode = e, parent = s.id), screen)
     }
     fun episodeLabel(e: Episode) = t("${e.season}. sezon ${e.num}. bölüm", "Season ${e.season} episode ${e.num}") + if (e.title.isEmpty()) "" else ", ${e.title}"
     fun playRecording(r: Recording) = start(PlayItem(Kind.Recording, r.id, r.title, r.channelName, "", listOf("${p.mediaDir}/${r.file}"), false, progress(r.id)?.pos ?: 0, parent = r.id), true)
@@ -401,9 +435,12 @@ class AppState(val p: Platform) {
     private fun tick() {
         val now = p.now()
         if (now - this.now > 5_000) this.now = now
+        val pre = p.premium(); if (pre >= 0 && (pre == 1) != saved.premium) update { it.copy(premium = pre == 1) }
         val i = item
         if (i != null) {
             val s = player.snap(); snap = s
+            if (pipWait > 0 && (s.pip || now > pipWait)) closePlayPage()
+            when (player.pipEvent()) { 1 -> showPlayer(); 2 -> if (top != Screen.Play) { stop(); return } }
             if (s.playing && s.pos > 0 || s.width > 0) played = true
             if (s.bitrate > 0 && now / 500 % 2 == 0L) { speed += s.bitrate / 1_000_000f; if (speed.size > 30) speed.removeAt(0) }
             val stuck = !played && now - loadedAt > 25_000
@@ -428,7 +465,7 @@ class AppState(val p: Platform) {
                 val n = nextEpisode(); val sh = i.show
                 forget(i.id)
                 if (sleepEnd) { sleepEnd = false; if (top == Screen.Play) back() else stop() }
-                else if (n != null && sh != null) { item = null; playEpisode(sh, n, true) } else if (top == Screen.Play) back() else stop()
+                else if (n != null && sh != null) { item = null; playEpisode(sh, n, true, top == Screen.Play) } else if (top == Screen.Play) back() else stop()
             }
             if (sleepAt in 1..now) { sleepAt = 0; if (top == Screen.Play) back(); stop() }
         }
@@ -453,6 +490,7 @@ class AppState(val p: Platform) {
     fun toggleRecording(c: Channel, pr: Program) {
         val old = recording(c, pr)
         if (old != null) { if (old.status == RecStatus.Running) stopRecording(old) else if (old.status == RecStatus.Planned) removeRecording(old); return }
+        if (!premium) { open(Screen.Premium); return }
         val id = newId(); val r = Recording("r$id", c.id, c.name, pr.title, pr.start, pr.end, file = "rec_$id.ts")
         update { it.copy(recordings = listOf(r) + it.recordings) }
         say(if (pr.start <= now) t("Kayıt başladı", "Recording started") else t("Kayıt planlandı. O saatte uygulama açık olmalı.", "Recording planned. The app must be open at that time."))
@@ -487,6 +525,7 @@ class AppState(val p: Platform) {
     private fun startDownload(d: Download, url: String) {
         if (".m3u8" in url) return say(t("Bu yayın türü indirilemiyor", "This stream type can't be downloaded"))
         if (download(d.id) != null) return
+        if (!premium) return open(Screen.Premium)
         update { it.copy(downloads = listOf(d) + it.downloads) }
         p.startDownload(d.id, url, "${p.mediaDir}/${d.file}", d.title); say(t("İndiriliyor", "Downloading"))
     }
@@ -526,6 +565,8 @@ class AppState(val p: Platform) {
     fun guarded(go: () -> Unit) { if (settings.pin.isNotEmpty() && profile.kids) open(Screen.Pin(t("Ayarlar kilitli", "Settings are locked"), t("Ebeveyn PIN'ini gir.", "Enter the parental PIN."), false, go)) else go() }
     fun saveProfile(pr: Profile) = update { it.copy(profiles = if (it.profiles.any { x -> x.id == pr.id }) it.profiles.map { x -> if (x.id == pr.id) pr else x } else it.profiles + pr) }
     fun removeProfile(id: String) = update { if (it.profiles.size < 2) it else it.copy(profiles = it.profiles.filter { x -> x.id != id }, data = it.data - id, active = if (it.active == id) it.profiles.first { x -> x.id != id }.id else it.active) }
+
+    val canAddProfile: Boolean get() = premium || saved.profiles.size < 2
 
     companion object { val SUB_COLORS = listOf(0xFFFFFF, 0xFFE066, 0x9FDCFF) }
 }

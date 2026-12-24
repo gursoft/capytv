@@ -7,6 +7,9 @@ import com.gursoft.capytv.player.Player
 /** Bir indirmenin durumu. state: 0 sürüyor, 1 bitti, 2 hata */
 class DownloadState(val id: String, val bytes: Long, val total: Long, val state: Int)
 
+/** Premium tarifesi. kind: 0 aylık, 1 yıllık, 2 ömür boyu */
+class Plan(val id: String, val kind: Int, val price: String)
+
 /** Telefona özgü işler: AndroidPlatform.kt ve IosPlatform.kt. */
 interface Platform {
     val isIos: Boolean
@@ -43,5 +46,13 @@ interface Platform {
     suspend fun biometrics(reason: String): Boolean
     fun openUrl(url: String)
     fun share(text: String)
+
+    /** Mağazadaki Premium durumu: -1 bilinmiyor, 0 yok, 1 var */
+    fun premium(): Int
+    suspend fun plans(): List<Plan>
+    /** "ok", "cancel", "pending" ya da "error" */
+    suspend fun buy(id: String): String
+    suspend fun restorePurchases(): Boolean
+    fun manageSubscription()
     @Composable fun Back(enabled: Boolean, onBack: () -> Unit)
 }

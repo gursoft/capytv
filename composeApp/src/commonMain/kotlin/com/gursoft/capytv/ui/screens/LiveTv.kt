@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -40,12 +41,12 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun Live(app: AppState) {
-    var group by remember { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf("") }
     val list = remember(group, app.channels, app.favorites) { when (group) { "" -> app.channels; "*" -> app.favorites; else -> app.channels.filter { it.group == group } } }
     val cur = app.item?.takeIf { it.live }?.channel
     LaunchedEffect(app.channels.isNotEmpty()) { if (app.item == null) (app.mine.recent.firstNotNullOfOrNull(app::channel) ?: app.channels.firstOrNull { !it.adult })?.let { app.playChannel(it, false) } }
     Column(Modifier.fillMaxSize().background(C.ground).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(20.dp, 0.dp, 12.dp, 6.dp).height(46.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Logo(30.dp); Row { IconBtn(I.grid, t("Çoklu ekran", "Multiview")) { app.stop(); app.open(Screen.Multi) }; IconBtn(I.search, t("Kanal ara", "Search channels")) { app.open(Screen.Search) } } }
+        Row(Modifier.fillMaxWidth().padding(20.dp, 0.dp, 12.dp, 6.dp).height(46.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Logo(30.dp); Row { IconBtn(I.grid, t("Çoklu ekran", "Multiview")) { app.openMulti() }; IconBtn(I.search, t("Kanal ara", "Search channels")) { app.open(Screen.Search) } } }
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).background(Color.Black)) {
             if (cur != null) {
                 if (app.failed) { Scene(scene("kar"), Modifier.fillMaxSize().alpha(.35f)); Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { Ic(I.nowifi, 40.dp); Txt(t("Yayın açılmadı", "The stream didn't open"), 16, 700); Btn(t("Yeniden dene", "Try again"), Modifier.padding(top = 10.dp), h = 42.dp) { app.retry() } } }
@@ -88,7 +89,7 @@ private fun ChannelRow(app: AppState, c: Channel, on: Boolean) {
 /* ---------- Rehber ---------- */
 @Composable
 fun Guide(app: AppState) {
-    var day by remember { mutableStateOf(0) }; var group by remember { mutableStateOf("") }; var sel by remember { mutableStateOf<Pair<Channel, Program>?>(null) }
+    var day by rememberSaveable { mutableStateOf(0) }; var group by rememberSaveable { mutableStateOf("") }; var sel by remember { mutableStateOf<Pair<Channel, Program>?>(null) }
     val list = remember(group, app.channels, app.favorites) { when (group) { "" -> app.channels; "*" -> app.favorites; else -> app.channels.filter { it.group == group } } }
     val start = Time.dayStart(app.now + day * Time.DAY + Time.HOUR) ; val end = start + Time.DAY; val ppm = 3.2f
     val scroll = rememberScrollState(); val den = LocalDensity.current

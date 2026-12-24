@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -69,9 +71,13 @@ private fun Splash(done: () -> Unit) {
 
 @Composable
 private fun Shell(app: AppState) {
+    if (app.pipWindow) { Box(Modifier.fillMaxSize().background(Color.Black)) { app.p.Video(app.player, Modifier.fillMaxSize()) }; return }
+    // Her sayfanın kaydırma yeri ve seçimleri, üstüne başka sayfa açılıp dönülünce korunur
+    val pages = rememberSaveableStateHolder(); val keys = app.stack.mapIndexed { i, x -> "$i ${x}" }; val seen = remember { HashSet<String>() }
+    LaunchedEffect(keys) { (seen - keys.toSet()).forEach { pages.removeState(it); seen.remove(it) }; seen += keys }
     val s = app.top
     app.p.Back(app.stack.size > 1 || app.full) { if (app.full) app.fullscreen(false) else app.back() }
-    AnimatedContent(s, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, contentKey = { it }) { x ->
+    AnimatedContent(keys.last() to s, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, contentKey = { it.first }) { (key, x) -> pages.SaveableStateProvider(key) {
         when (x) {
             Screen.Welcome -> Welcome(app)
             Screen.AddSource -> AddSource(app)
@@ -94,8 +100,10 @@ private fun Shell(app: AppState) {
             Screen.Groups -> GroupsPage(app)
             Screen.Alerts -> Alerts(app)
             Screen.About -> About(app)
+            Screen.Premium -> PremiumPage(app)
         }
-    }
+    } }
+    if (app.mini) MiniPlayer(app)
     val msg = app.toast
     AnimatedVisibility(msg != null, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
         Box(Modifier.fillMaxSize().padding(24.dp, 0.dp, 24.dp, navSpace() + 8.dp), Alignment.BottomCenter) {
@@ -105,16 +113,31 @@ private fun Shell(app: AppState) {
     }
 }
 
+/** Uygulama içinde gezerken süren yayın: dokununca büyür */
+@Composable
+private fun MiniPlayer(app: AppState) {
+    val i = app.item ?: return; val s = app.snap
+    Box(Modifier.fillMaxSize().padding(14.dp, 0.dp, 14.dp, if (app.top == Screen.Tabs) navSpace() - 4.dp else bottomInset() + 14.dp), Alignment.BottomCenter) {
+        Row(Modifier.widthIn(max = 520.dp).fillMaxWidth().height(72.dp).clip(RoundedCornerShape(16.dp)).background(C.s2).tap(t("Oynatıcıyı aç", "Open player")) { app.showPlayer() }, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(128.dp).fillMaxHeight().background(Color.Black)) { app.p.Video(app.player, Modifier.fillMaxSize()); if (s.buffering) Box(Modifier.align(Alignment.Center)) { Spinner(22.dp) } }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt(i.title, 15, 700, lines = 1); Txt(if (i.live) i.channel?.let { app.current(it)?.title } ?: t("Canlı", "Live") else if (s.dur > 0) left(s.dur - s.pos) else i.sub, 13, 400, C.soft, lines = 1) }
+            IconBtn(if (s.playing || s.buffering) I.pause else I.play, if (s.playing) t("Duraklat", "Pause") else t("Oynat", "Play"), fill = true) { app.toggle() }
+            IconBtn(I.close, t("Yayını kapat", "Stop playing")) { app.stop() }; Spacer(Modifier.width(4.dp))
+        }
+    }
+}
+
 @Composable
 private fun Tabs(app: AppState) = Box(Modifier.fillMaxSize()) {
-    when (app.tab) { 0 -> Home(app); 1 -> Live(app); 2 -> Guide(app); 3 -> Films(app); else -> Library(app) }
+    val tabs = rememberSaveableStateHolder()
+    tabs.SaveableStateProvider(app.tab) { when (app.tab) { 0 -> Home(app); 1 -> Live(app); 2 -> Guide(app); 3 -> Films(app); else -> Library(app) } }
     val items = listOf(I.home to t("Ana sayfa", "Home"), I.tv to t("Canlı", "Live"), I.guide to t("Rehber", "Guide"), I.film to t("Filmler", "Movies"), I.book to t("Kitaplık", "Library"))
     val ios = app.p.isIos
     Row(Modifier.align(Alignment.BottomCenter).then(if (ios) Modifier.padding(14.dp, 0.dp, 14.dp, maxOf(bottomInset() - 8.dp, 12.dp)).widthIn(max = 520.dp).fillMaxWidth().height(66.dp).clip(CircleShape).background(Color(0xF2301420)).padding(horizontal = 8.dp)
         else Modifier.fillMaxWidth().background(Color(0xFF260F17)).padding(bottom = bottomInset()).height(76.dp).padding(horizontal = 8.dp))) {
         items.forEachIndexed { i, (icon, label) ->
             val on = app.tab == i
-            Column(Modifier.weight(1f).fillMaxHeight().tap { if (app.tab == 1 && i != 1) app.stop(); app.tab = i }.semantics { selected = on }, Arrangement.Center, Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).fillMaxHeight().tap { if (app.tab == 1 && i != 1 && app.item?.live == true && !app.snap.pip) app.stop(); app.tab = i }.semantics { selected = on }, Arrangement.Center, Alignment.CenterHorizontally) {
                 Box(if (ios) Modifier else Modifier.size(60.dp, 32.dp).clip(CircleShape).background(if (on) C.wine else Color.Transparent), Alignment.Center) { Ic(icon, 24.dp, if (on) Color.White else Color(0xFFCFB3B8), on && (i == 0 || i == 4), if (on) 2.3f else 1.8f) }
                 Txt(label, 12, if (on) 700 else 400, if (on) Color.White else Color(0xFFCFB3B8), Modifier.padding(top = 3.dp), lines = 1)
             }

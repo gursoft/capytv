@@ -8,9 +8,11 @@ class PlayerSnap(
     val pos: Long = 0, val dur: Long = 0, val width: Int = 0, val height: Int = 0, val fps: Float = 0f,
     /** bit/sn */ val bitrate: Long = 0, val dropped: Int = 0, val bufferMs: Long = 0, val engine: String = "",
     val audio: List<Track> = emptyList(), val audioSel: Int = -1, val subs: List<Track> = emptyList(), val subSel: Int = -1, val external: Boolean = false,
+    /** Sistem küçük penceresi (PiP) açık */ val pip: Boolean = false,
 )
 
-class PlayRequest(val url: String, val live: Boolean, val startMs: Long, val title: String, val subtitle: String, val artwork: String, val muted: Boolean = false, val background: Boolean = true)
+class PlayRequest(val url: String, val live: Boolean, val startMs: Long, val title: String, val subtitle: String, val artwork: String, val muted: Boolean = false, val background: Boolean = true,
+    /** Ana oynatıcı: kilit ekranı ve küçük pencere yalnız onda */ val main: Boolean = true, /** Uygulama arka plana geçince küçük pencere açılsın */ val autoPip: Boolean = true)
 
 /** Android'de ExoPlayer, iOS'ta AVPlayer + VLC. */
 interface Player {
@@ -28,7 +30,11 @@ interface Player {
     fun subStyle(size: Int, color: Int)
     fun subDelay(ms: Long)
     fun fill(on: Boolean)
-    fun pip()
+    /** Küçük pencereyi başlatır; bu yayında olmuyorsa false */
+    fun pip(): Boolean
+    fun pipAuto(on: Boolean)
+    /** Küçük pencerede olan: 0 yok, 1 uygulamaya dön, 2 kapatıldı. Okununca sıfırlanır. */
+    fun pipEvent(): Int
     fun stop()
     fun dispose()
     fun snap(): PlayerSnap

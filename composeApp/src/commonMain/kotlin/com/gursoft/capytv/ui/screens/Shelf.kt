@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -73,7 +74,7 @@ private fun Line(f: Float, img: String, title: String, sub: String, onClick: () 
 
 @Composable
 fun SearchPage(app: AppState) {
-    var q by remember { mutableStateOf("") }; val n = q.trim().lowercase()
+    var q by rememberSaveable { mutableStateOf("") }; val n = q.trim().lowercase()
     val ch = remember(n, app.channels) { if (n.length < 2) emptyList() else app.channels.filter { n in it.name.lowercase() }.take(12) }
     val mv = remember(n, app.movies) { if (n.length < 2) emptyList() else app.movies.filter { n in it.name.lowercase() || it.info?.cast?.any { c -> n in c.lowercase() } == true }.take(20) }
     val sh = remember(n, app.shows) { if (n.length < 2) emptyList() else app.shows.filter { n in it.name.lowercase() || it.info?.cast?.any { c -> n in c.lowercase() } == true }.take(20) }

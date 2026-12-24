@@ -123,6 +123,12 @@ class AndroidPlatform(private val ctx: Context) : Platform {
     }
     override fun openUrl(url: String) { open(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     override fun share(text: String) { open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
+    private val billing = Billing(ctx) { activity }
+    override fun premium() = billing.state
+    override suspend fun plans() = billing.plans()
+    override suspend fun buy(id: String) = billing.buy(id)
+    override suspend fun restorePurchases() = billing.refresh()
+    override fun manageSubscription() = openUrl("https://play.google.com/store/account/subscriptions?package=${ctx.packageName}")
     @Composable override fun Back(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
 }
 

@@ -195,7 +195,7 @@ fun Poster(title: String, url: String, group: String, rating: Double, sub: Strin
             if (!url.startsWith("http")) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(fade(Color.Transparent, Color(0xD916070C))).padding(8.dp, 36.dp, 8.dp, 8.dp)) { Title(title, 24, lines = 3) }
             if (progress > 0) Bar(progress, Modifier.align(Alignment.BottomStart).padding(6.dp))
         }
-        if (url.startsWith("http")) Txt(title, 14, 600, modifier = Modifier.padding(top = 6.dp), lines = 1)
+        if (url.startsWith("http")) Txt(title, 14, 600, modifier = Modifier.padding(top = 6.dp), lines = 2, lh = 1.2f)
         Row(Modifier.fillMaxWidth().padding(top = if (url.startsWith("http")) 0.dp else 5.dp).heightIn(min = 18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Score(rating); Txt(sub, 13, 400, C.mut, lines = 1) }
     }
 }

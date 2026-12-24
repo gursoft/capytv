@@ -96,6 +96,7 @@ data class Settings(
     val lang: String = "", val pin: String = "", val hideAdult: Boolean = true, val epgShift: Int = 0, val autoRefresh: Boolean = true,
     val subSize: Int = 1, val subColor: Int = 0, val background: Boolean = true, val biometric: Boolean = false, val lockSources: Boolean = false,
     val hiddenGroups: List<String> = emptyList(), val notify: Boolean = true, val onboarded: Boolean = false, val fill: Boolean = false,
+    /** Oynatıcıdaki aşağı ok yayını küçük pencerede sürdürür */ val pipDown: Boolean = true, /** Uygulamadan çıkınca küçük pencere */ val pipLeave: Boolean = true,
 )
 
 @Serializable
@@ -103,4 +104,5 @@ data class Saved(
     val sources: List<Source> = emptyList(), val profiles: List<Profile> = emptyList(), val active: String = "",
     val data: Map<String, ProfileData> = emptyMap(), val settings: Settings = Settings(),
     val reminders: List<Reminder> = emptyList(), val recordings: List<Recording> = emptyList(), val downloads: List<Download> = emptyList(),
+    /** Mağazadan son öğrenilen durum; internet yokken de geçerli */ val premium: Boolean = false,
 )

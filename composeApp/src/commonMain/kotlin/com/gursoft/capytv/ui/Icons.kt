@@ -42,6 +42,7 @@ object I {
     const val guide = "M4 6h9M4 12h16M4 18h6M17 6h3M14 18h6"
     const val home = "M4 10.500 12 4l8 6.500V19a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"
     const val face = "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 9.500v1M15 9.500v1M12 9.500v3.500M9 15.500a4 4 0 0 0 6 0"
+    const val crown = "M4 18h16M4.500 15L3 7l5 3.500L12 4l4 6.500L21 7l-1.500 8z"
     const val menu = "M5 12h.01M12 12h.01M19 12h.01"
     const val ball = "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.500l3.300 2.400-1.200 3.900H9.900l-1.200-3.900zM12 4v4.500M20 11l-4.700-.1M17 18l-2.900-3.200M7 18l2.900-3.200M4 11l4.700-.1"
     const val info = "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01"

@@ -2,6 +2,7 @@ import AVFoundation
 import AVKit
 import LocalAuthentication
 import MediaPlayer
+import StoreKit
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -14,7 +15,7 @@ final class NativeBridge: NSObject, IosNative, UIDocumentPickerDelegate {
     private let route = AVRoutePickerView(frame: CGRect(x: -100, y: -100, width: 40, height: 40))
     private let volumeView = MPVolumeView(frame: CGRect(x: -400, y: -400, width: 100, height: 40))
 
-    override init() { super.init(); _ = Downloads.shared }
+    override init() { super.init(); _ = Downloads.shared; _ = Shop.shared }
 
     func version() -> String {
         let i = Bundle.main.infoDictionary
@@ -104,6 +105,13 @@ final class NativeBridge: NSObject, IosNative, UIDocumentPickerDelegate {
         LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { ok, _ in DispatchQueue.main.async { done.onResult(ok: ok) } }
     }
     func openUrl(url: String) { if let u = URL(string: url) { UIApplication.shared.open(u) } }
+    // MARK: Premium
+    func premium() -> Int32 { Shop.shared.state }
+    func plans(done: any PlansCallback) { Task { @MainActor in done.onResult(list: await Shop.shared.plans()) } }
+    func buy(id: String, done: any TextCallback) { Task { @MainActor in done.onResult(value: await Shop.shared.buy(id)) } }
+    func restorePurchases(done: any FlagCallback) { Task { @MainActor in done.onResult(ok: await Shop.shared.restore()) } }
+    func manageSubscription() { guard let s = Self.scene() else { return }; Task { @MainActor in try? await AppStore.showManageSubscriptions(in: s) } }
+
     func share(text: String) {
         guard let t = Self.top() else { return }
         t.present(UIActivityViewController(activityItems: [text], applicationActivities: nil), animated: true)

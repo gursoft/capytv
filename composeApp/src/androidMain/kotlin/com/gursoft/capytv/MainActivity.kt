@@ -1,7 +1,10 @@
 package com.gursoft.capytv
 
+import android.app.PictureInPictureParams
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -29,6 +32,12 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() { super.onResume(); Graph.get(this).first.activity = this }
     override fun onStop() { super.onStop(); val (p, app) = Graph.get(this); if (!app.settings.background && !isInPictureInPictureMode) p.pauseAll() }
+    /** Uygulamadan çıkınca yayın küçük pencerede sürer */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint(); val app = Graph.get(this).second
+        if (app.item != null && app.snap.playing && app.settings.pipLeave && app.top != Screen.Multi) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
+    }
+    override fun onPictureInPictureModeChanged(on: Boolean, c: Configuration) { super.onPictureInPictureModeChanged(on, c); Graph.get(this).second.pipWindow = on }
     override fun onDestroy() { Graph.get(this).first.let { if (it.activity === this) it.activity = null }; super.onDestroy() }
 
     suspend fun pick(): Uri? { val d = CompletableDeferred<Uri?>().also { file = it }; files.launch(arrayOf("*/*")); return d.await() }

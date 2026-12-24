@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -42,7 +43,7 @@ private class Hero(val id: String, val title: String, val image: String, val gro
 
 @Composable
 fun Home(app: AppState) {
-    var filter by remember { mutableStateOf(0) }; var cats by remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Progress?>(null) }
+    var filter by rememberSaveable { mutableStateOf(0) }; var cats by remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Progress?>(null) }
     val all = filter == 0; val tv = all || filter == 1; val series = all || filter == 2; val film = all || filter == 3; val fresh = all || filter == 4
     val heroes = remember(app.movies, app.shows, filter) {
         val m = (app.movies.filter { it.poster.isNotEmpty() || it.info != null }.ifEmpty { app.movies }).sortedByDescending { it.added }.take(60).sortedByDescending { it.rating }.take(3)

@@ -1,7 +1,6 @@
 package com.gursoft.capytv
 
 import android.app.Activity
-import android.app.PictureInPictureParams
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
@@ -43,12 +42,12 @@ class ExoPlayerImpl(private val ctx: Context, private val activity: () -> Activi
         req = r; error = ""; bitrate = 0; dropped = 0
         val http = DefaultHttpDataSource.Factory().setUserAgent("CapyTV/1.0").setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15_000)
         val p = exo ?: ExoPlayer.Builder(ctx).setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http))).build().also { e -> exo = e
-            e.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), r.background)
+            e.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), r.main)
             e.addListener(object : MPlayer.Listener { override fun onPlayerError(x: PlaybackException) { error = x.errorCodeName } })
             e.addAnalyticsListener(object : AnalyticsListener {
                 override fun onBandwidthEstimate(t: AnalyticsListener.EventTime, ms: Int, bytes: Long, estimate: Long) { bitrate = estimate }
                 override fun onDroppedVideoFrames(t: AnalyticsListener.EventTime, n: Int, ms: Long) { dropped += n } })
-            if (r.background) session = MediaSession.Builder(ctx, e).setId("capytv").build() }
+            if (r.main) session = MediaSession.Builder(ctx, e).setId("capytv").build() }
         val b = MediaItem.Builder().setUri(if (r.url.startsWith("/")) Uri.fromFile(File(r.url)) else Uri.parse(r.url)).setMediaMetadata(MediaMetadata.Builder().setTitle(r.title).setArtist(r.subtitle).build())
         if (sub != null) b.setSubtitleConfigurations(listOf(MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(File(sub))).setMimeType(if (sub.lowercase().endsWith("ass") || sub.lowercase().endsWith("ssa")) MimeTypes.TEXT_SSA else MimeTypes.APPLICATION_SUBRIP).setLabel(File(sub).name).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()))
         p.setMediaItem(b.build(), if (r.live || at <= 0) C.TIME_UNSET else at); p.volume = if (r.muted) 0f else 1f; p.setPlaybackSpeed(1f); p.playWhenReady = true; p.prepare(); bind()
@@ -67,7 +66,10 @@ class ExoPlayerImpl(private val ctx: Context, private val activity: () -> Activi
     override fun subStyle(size: Int, color: Int) { this.size = size; this.color = color; bind() }
     override fun subDelay(ms: Long) {}
     override fun fill(on: Boolean) { fill = on; bind() }
-    override fun pip() { runCatching { activity()?.enterPictureInPictureMode(PictureInPictureParams.Builder().build()) } }
+    /** Android küçük penceresi bütün uygulamayı küçültür: uygulama içindeyken kendi küçük oynatıcımız kullanılır. */
+    override fun pip() = false
+    override fun pipAuto(on: Boolean) {}
+    override fun pipEvent() = 0
     override fun stop() { exo?.stop(); exo?.clearMediaItems(); error = "" }
     override fun dispose() { session?.release(); session = null; view?.player = null; exo?.release(); exo = null; gone(this) }
 

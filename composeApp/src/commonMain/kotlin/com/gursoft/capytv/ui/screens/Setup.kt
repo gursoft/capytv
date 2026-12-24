@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -100,12 +101,14 @@ fun Sources(app: AppState) {
             Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.s1).padding(16.dp)) {
                 Txt(s.name, 17, 700); Txt(listOf(s.type.name, t("${s.channels} kanal", "${s.channels} channels"), t("${s.movies} film", "${s.movies} movies"), t("${s.shows} dizi", "${s.shows} series")).joinToString(", "), 14, 400, C.mut)
                 if (s.expires > 0) Txt(t("Hesap bitişi: ", "Account ends: ") + Time.parts(s.expires).let { "${it.d}.${Time.p2(it.m)}.${it.y}" }, 14, 400, C.mut)
+                if (app.activeSources.none { it.id == s.id }) Txt(t("Bu liste Premium ile açılır", "This playlist opens with Premium"), 14, 600, C.gold)
                 val st = app.sync[s.id]
                 Txt(when { st == "" -> t("Yenileniyor", "Refreshing"); st != null -> app.errorText(st); else -> t("Son yenileme: ", "Last refresh: ") + Time.parts(s.synced).let { "${it.d}.${Time.p2(it.m)}, ${Time.hm(s.synced)}" } }, 14, 400, if (st.isNullOrEmpty()) C.mut else C.gold)
                 Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) { Btn(t("Yenile", "Refresh"), Modifier.weight(1f), I.refresh, false, h = 44.dp, busy = st == "") { app.refresh(s.id) }; Btn(t("Kaldır", "Remove"), Modifier.weight(1f), primary = false, h = 44.dp) { ask = s } }
             }
         }
-        item { if (app.settings.lockSources && app.settings.pin.isNotEmpty()) Btn(t("Kaynak ekle", "Add source"), Modifier.fillMaxWidth(), I.lock) { app.open(Screen.Pin(t("Kaynak ekleme kilitli", "Adding sources is locked"), t("Ebeveyn PIN'ini gir.", "Enter the parental PIN."), false) { app.open(Screen.AddSource) }) } else Btn(t("Kaynak ekle", "Add source"), Modifier.fillMaxWidth(), I.plus) { app.open(Screen.AddSource) } }
+        item { if (app.settings.lockSources && app.settings.pin.isNotEmpty()) Btn(t("Kaynak ekle", "Add source"), Modifier.fillMaxWidth(), I.lock) { app.open(Screen.Pin(t("Kaynak ekleme kilitli", "Adding sources is locked"), t("Ebeveyn PIN'ini gir.", "Enter the parental PIN."), false) { app.addSourcePage() }) } else Btn(t("Kaynak ekle", "Add source"), Modifier.fillMaxWidth(), if (app.canAddSource) I.plus else I.crown) { app.addSourcePage() }
+            if (!app.premium) Txt(t("Ücretsiz sürümde bir yayın listesi kullanılır. Premium ile istediğin kadar ekle.", "The free version uses one playlist. Add as many as you like with Premium."), 14, 400, C.mut, Modifier.fillMaxWidth().padding(top = 12.dp), align = TextAlign.Center) }
     }
     ask?.let { s -> Sheet({ ask = null }) { Title(t("${s.name} kaldırılsın mı?", "Remove ${s.name}?"), 30); Txt(t("Kanalları ve filmleri uygulamadan silinir. İndirdiklerin kalır.", "Its channels and movies leave the app. Your downloads stay."), 15, 400, C.mut, Modifier.padding(vertical = 10.dp)); Btn(t("Kaldır", "Remove"), Modifier.fillMaxWidth(), bg = C.live, primary = false) { app.removeSource(s.id); ask = null }; Btn(t("Vazgeç", "Cancel"), Modifier.fillMaxWidth().padding(top = 8.dp), primary = false) { ask = null } } } }
 }
@@ -121,7 +124,7 @@ fun Profiles(app: AppState) {
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(fade(Color.Transparent, Color(0xE016070C))).padding(14.dp, 60.dp, 14.dp, 12.dp)) { Title(pr.name, 32, lines = 1); Txt(if (pr.kids) t("Çocuk profili", "Kids profile") else t("Tüm içerikler", "All content"), 14, 400, C.soft) }
                 if (edit || pr.locked) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).background(Color(0xB316070C), CircleShape), Alignment.Center) { Ic(if (edit) I.menu else I.lock, 17.dp) } } }
             item(span = { GridItemSpan(2) }) { Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(12.dp)) {
-                Btn(t("Profil ekle", "Add profile"), Modifier.weight(1f), I.plus, false) { app.guarded { form = Profile(app.newId(), "", sceneNames().random()) } }
+                Btn(t("Profil ekle", "Add profile"), Modifier.weight(1f), if (app.canAddProfile) I.plus else I.crown, false) { app.guarded { if (app.canAddProfile) form = Profile(app.newId(), "", sceneNames().random()) else app.open(Screen.Premium) } }
                 Btn(if (edit) t("Bitti", "Done") else t("Düzenle", "Edit"), Modifier.weight(1f), primary = false) { app.guarded { edit = !edit } } } }
             item(span = { GridItemSpan(2) }) { Txt(t("Her profilin favorileri, geçmişi ve önerileri ayrı tutulur.", "Each profile keeps its own favorites, history and suggestions."), 14, 400, C.mut, Modifier.fillMaxWidth().padding(top = 6.dp), align = TextAlign.Center) }
         }

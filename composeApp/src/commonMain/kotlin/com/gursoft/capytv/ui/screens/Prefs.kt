@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -46,13 +47,17 @@ fun SettingsPage(app: AppState) {
     fun needPin(go: () -> Unit) { if (s.pin.isEmpty()) go() else app.open(Screen.Pin(t("Ebeveyn denetimi", "Parental controls"), t("PIN'ini gir.", "Enter your PIN."), false, go)) }
     Box { Page(t("Ayarlar", "Settings"), app::back) {
         item { Box(Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(18.dp)).tap(t("Profil değiştir", "Switch profile")) { app.open(Screen.Profiles) }) { Scene(scene(app.profile.art), Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xD916070C), Color(0x1016070C))))); Column(Modifier.fillMaxHeight().padding(16.dp), Arrangement.SpaceBetween) { Column { Title(app.profile.name, 36, lines = 1); Txt(if (app.profile.kids) t("Çocuk profili", "Kids profile") else t("${app.mine.favorites.size} favori kanal", "${app.mine.favorites.size} favorite channels"), 15, 400, C.soft) }; Txt(t("Profil değiştir", "Switch profile"), 15, 700) } } }
+        item { Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.wine).tap(t("Premium", "Premium")) { if (app.premium) app.p.manageSubscription() else app.open(Screen.Premium) }.padding(16.dp, 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Ic(I.crown, 26.dp, C.gold); Column(Modifier.weight(1f)) { Txt("CapyTV Premium", 17, 700); Txt(if (app.premium) t("Açık. Aboneliği yönet", "Active. Manage subscription") else t("Sınırsız liste, kayıt, indirme ve çoklu ekran", "Unlimited playlists, recording, downloads and multiview"), 14, 400, C.soft) }; Ic(I.right, 17.dp) } }
         item { Group(t("Yayın", "Content")) {
             RowItem(I.server, t("Yayın kaynakları", "Sources"), "${app.saved.sources.size}") { app.open(Screen.Sources) }
             RowItem(I.guide, t("Rehber saat kayması", "Guide time shift"), t("${if (s.epgShift > 0) "+" else ""}${s.epgShift} saat", "${if (s.epgShift > 0) "+" else ""}${s.epgShift} h")) { app.settings { it.copy(epgShift = if (it.epgShift >= 4) -4 else it.epgShift + 1) } }
             RowItem(I.rows, t("Kategorileri düzenle", "Edit categories"), t("${s.hiddenGroups.size} gizli", "${s.hiddenGroups.size} hidden")) { app.open(Screen.Groups) }
             RowItem(I.refresh, t("Her gün otomatik yenile", "Refresh every day"), toggle = s.autoRefresh) { app.settings { it.copy(autoRefresh = !it.autoRefresh) } } } }
         item { Group(t("Oynatma", "Playback")) {
-            RowItem(I.pip, t("Arka planda oynat", "Play in background"), toggle = s.background) { app.settings { it.copy(background = !it.background) } }
+            RowItem(I.pip, t("Aşağı okla küçük pencere", "Minimize with the down arrow"), sub = t("Kapalıyken aşağı ok yayını kapatır", "When off, the down arrow stops playback"), toggle = s.pipDown) { app.settings { it.copy(pipDown = !it.pipDown) } }
+            RowItem(I.two, t("Uygulamadan çıkınca küçük pencere", "Small window when you leave the app"), sub = if (app.p.isIos) t("HLS ve MP4 yayınlarda çalışır", "Works with HLS and MP4 streams") else "", toggle = s.pipLeave) { app.pipLeave(!s.pipLeave) }
+            RowItem(I.vol, t("Sesi arka planda sürdür", "Keep audio in the background"), toggle = s.background) { app.settings { it.copy(background = !it.background) } }
             RowItem(I.aspect, t("Görüntüyü ekrana doldur", "Fill the screen"), toggle = s.fill) { app.settings { it.copy(fill = !it.fill) } }
             RowItem(I.sub, t("Altyazı boyutu", "Subtitle size"), listOf(t("Küçük", "Small"), t("Orta", "Medium"), t("Büyük", "Large"))[s.subSize]) { app.subtitleStyle((s.subSize + 1) % 3, s.subColor) }
             RowItem(I.speed, t("Yayın testi", "Stream test")) { app.open(Screen.StreamTest) } } }

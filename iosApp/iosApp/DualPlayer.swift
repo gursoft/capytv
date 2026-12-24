@@ -18,13 +18,16 @@ final class LayerView: UIView {
 }
 
 /// HLS ve MP4 için AVPlayer (AirPlay, pencere içinde pencere), diğer her şey için VLC.
-final class DualPlayer: NSObject, IosPlayer {
+final class DualPlayer: NSObject, IosPlayer, AVPictureInPictureControllerDelegate {
     private var av: AVPlayer?
     private var vlc: VLCMediaPlayer?
     private let avView = LayerView(), vlcView = UIView()
     private weak var current: Surface?
     private var pipCtl: AVPictureInPictureController?
     private var request: PlayRequest?
+    /// Küçük pencere: elle mi açıldı, açılıyor mu, dönüş mü istendi, biz mi kapattık
+    private var byHand = false, opening = false, restoring = false, closing = false, autoOn = true, event: Int32 = 0
+    private var pipOn: Bool { opening || pipCtl?.isPictureInPictureActive == true }
     private var ended = false, wanted = false, startAt: Int64 = 0, tag = 0
     private var speed: Float = 1, level: Float = 1, fillOn = false, size: Int32 = 1, color: Int32 = 0xFFFFFF
     private var audible: AVMediaSelectionGroup?, legible: AVMediaSelectionGroup?
@@ -45,21 +48,26 @@ final class DualPlayer: NSObject, IosPlayer {
 
     // MARK: Açma
     func load(r: PlayRequest) {
-        stop(); request = r; startAt = r.startMs; ended = false; wanted = true; began = Date(); level = r.muted ? 0 : 1; tag += 1
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback); try? AVAudioSession.sharedInstance().setActive(true)
         let path = r.url.components(separatedBy: "?")[0].lowercased()
-        if ["m3u8", "mp4", "m4v", "mov", "mp3", "m4a", "aac"].contains((path as NSString).pathExtension) { openAV(r) } else { openVLC(r) }
-        if r.background { Self.remote = self; commands() }
+        let native = ["m3u8", "mp4", "m4v", "mov", "mp3", "m4a", "aac"].contains((path as NSString).pathExtension)
+        // Küçük pencere açıkken sıradaki yayın aynı pencerede sürer
+        if !(native && r.main && pipOn && av != nil) { stop() }
+        request = r; autoOn = r.autoPip; startAt = r.startMs; ended = false; wanted = true; began = Date(); level = r.muted ? 0 : 1; tag += 1
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback); try? AVAudioSession.sharedInstance().setActive(true)
+        if native { openAV(r) } else { openVLC(r) }
+        if r.main { Self.remote = self; commands() }
     }
     private func url(_ s: String) -> URL? { s.hasPrefix("/") ? URL(fileURLWithPath: s) : (URL(string: s) ?? s.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed).flatMap { URL(string: $0) }) }
 
     private func openAV(_ r: PlayRequest) {
         guard let u = url(r.url) else { openVLC(r); return }
         let asset = AVURLAsset(url: u, options: ["AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": "CapyTV/1.0"]])
-        let item = AVPlayerItem(asset: asset); let p = AVPlayer(playerItem: item)
+        let item = AVPlayerItem(asset: asset); let p = av ?? AVPlayer()
+        p.replaceCurrentItem(with: item); audible = nil; legible = nil
         p.volume = level; p.allowsExternalPlayback = true; p.usesExternalPlaybackWhileExternalScreenIsActive = true
         av = p; avView.video.player = p; avView.video.videoGravity = fillOn ? .resizeAspectFill : .resizeAspect; attach(); style()
-        if r.background, AVPictureInPictureController.isPictureInPictureSupported() { pipCtl = AVPictureInPictureController(playerLayer: avView.video); pipCtl?.canStartPictureInPictureAutomaticallyFromInline = true }
+        if r.main, pipCtl == nil, AVPictureInPictureController.isPictureInPictureSupported() { pipCtl = AVPictureInPictureController(playerLayer: avView.video); pipCtl?.delegate = self }
+        pipCtl?.canStartPictureInPictureAutomaticallyFromInline = autoOn; pipCtl?.requiresLinearPlayback = r.live
         if startAt > 0 { p.seek(to: CMTime(value: startAt, timescale: 1000)) }
         p.play()
         let t = tag
@@ -68,7 +76,7 @@ final class DualPlayer: NSObject, IosPlayer {
             if self?.tag == t { self?.audible = a ?? nil; self?.legible = l ?? nil }
         }
     }
-    private func closeAV() { pipCtl = nil; av?.pause(); av?.replaceCurrentItem(with: nil); avView.video.player = nil; av = nil; audible = nil; legible = nil }
+    private func closeAV() { pipCtl?.delegate = nil; if pipCtl?.isPictureInPictureActive == true { pipCtl?.stopPictureInPicture() }; pipCtl = nil; opening = false; byHand = false; event = 0; av?.pause(); av?.replaceCurrentItem(with: nil); avView.video.player = nil; av = nil; audible = nil; legible = nil }
 
     private func openVLC(_ r: PlayRequest) {
         guard let u = url(r.url) else { return }
@@ -115,13 +123,42 @@ final class DualPlayer: NSObject, IosPlayer {
         let b = vlcView.bounds.size; let v = p.videoSize
         p.scaleFactor = fillOn && v.width > 0 && v.height > 0 && b.width > 0 ? Float(max(b.width / v.width, b.height / v.height) * UIScreen.main.scale) : 0
     }
-    func pip() { pipCtl?.startPictureInPicture() }
+    // MARK: Küçük pencere
+    func pip() -> Bool {
+        guard let c = pipCtl, c.isPictureInPicturePossible else { return false }
+        byHand = true; c.startPictureInPicture(); return true
+    }
+    func pipAuto(on: Bool) { autoOn = on; pipCtl?.canStartPictureInPictureAutomaticallyFromInline = on }
+    func pipEvent() -> Int32 { defer { event = 0 }; return event }
+    func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) { opening = true }
+    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { opening = false }
+    func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) { opening = false; byHand = false }
+    func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) { restoring = true; event = 1; done(true) }
+    func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+        if !restoring && !closing { event = 2; wanted = false }
+        restoring = false; closing = false; opening = false; byHand = false
+    }
     func stop() { closeAV(); if let p = vlc { p.drawable = nil; p.stop() }; vlc = nil; wanted = false; attach(); if Self.remote === self { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil } }
     func dispose() { stop(); request = nil }
 
     @objc private func finished(_ n: Notification) { if let i = n.object as? AVPlayerItem, i === av?.currentItem { ended = true } }
-    @objc private func background() { guard pipCtl?.isPictureInPictureActive != true, av?.isExternalPlaybackActive != true else { return }; if request?.background == true { avView.video.player = nil } else { pause() } }
-    @objc private func foreground() { if av != nil { avView.video.player = av } }
+    @objc private func background() {
+        guard let p = av else { if request?.background != true { pause() }; return }
+        // Küçük pencere uygulama arka plana geçtikten az sonra açılabilir: görüntüyü hemen ayırma
+        let was = p.timeControlStatus != .paused
+        let mayOpen = autoOn && was && pipCtl?.isPictureInPicturePossible == true
+        if mayOpen { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in self?.leave(was) } } else { leave(was) }
+    }
+    private func leave(_ was: Bool) {
+        guard UIApplication.shared.applicationState == .background, let p = av, !pipOn, !p.isExternalPlaybackActive else { return }
+        if request?.background == true { avView.video.player = nil; if was { p.playImmediately(atRate: speed) } } else { pause() }
+    }
+    @objc private func foreground() {
+        guard let p = av else { return }
+        if avView.video.player == nil { avView.video.player = p }
+        // Uygulamadan çıkınca kendiliğinden açılan pencere, dönünce yerine oturur
+        if pipCtl?.isPictureInPictureActive == true && !byHand { closing = true; pipCtl?.stopPictureInPicture() }
+    }
 
     // MARK: Durum
     func snap() -> PlayerSnap {
@@ -134,7 +171,7 @@ final class DualPlayer: NSObject, IosPlayer {
             nowPlaying(pos, d, p.rate)
             return PlayerSnap(playing: p.timeControlStatus == .playing, buffering: wanted && p.timeControlStatus == .waitingToPlayAtSpecifiedRate, ended: ended, error: "", pos: pos, dur: request?.live == true ? 0 : d,
                 width: Int32(i.presentationSize.width), height: Int32(i.presentationSize.height), fps: i.tracks.map { $0.currentVideoFrameRate }.max() ?? 0, bitrate: Int64(max(0, log?.observedBitrate ?? 0)),
-                dropped: Int32(max(0, log?.numberOfDroppedVideoFrames ?? 0)), bufferMs: max(0, buf - pos), engine: "AVPlayer", audio: a, audioSel: index(sel, audible), subs: l, subSel: index(sel, legible), external: p.isExternalPlaybackActive)
+                dropped: Int32(max(0, log?.numberOfDroppedVideoFrames ?? 0)), bufferMs: max(0, buf - pos), engine: "AVPlayer", audio: a, audioSel: index(sel, audible), subs: l, subSel: index(sel, legible), external: p.isExternalPlaybackActive, pip: pipCtl?.isPictureInPictureActive == true)
         }
         if let p = vlc {
             let st = p.state; let d = Int64(p.media?.length.intValue ?? 0); let pos = Int64(p.time.intValue)
@@ -145,11 +182,11 @@ final class DualPlayer: NSObject, IosPlayer {
             nowPlaying(pos, d, p.isPlaying ? speed : 0)
             return PlayerSnap(playing: p.isPlaying && pos > 0, buffering: wanted && err.isEmpty && !ended && (!p.isPlaying || pos == 0), ended: ended, error: err, pos: pos, dur: request?.live == true ? 0 : d,
                 width: Int32(v.width), height: Int32(v.height), fps: 0, bitrate: Int64(max(0, (s?.inputBitrate ?? 0) * 8_000_000)), dropped: s?.lostPictures ?? 0, bufferMs: 0, engine: "VLC",
-                audio: pairs(p.audioTrackIndexes, p.audioTrackNames), audioSel: p.currentAudioTrackIndex, subs: pairs(p.videoSubTitlesIndexes, p.videoSubTitlesNames), subSel: p.currentVideoSubTitleIndex, external: false)
+                audio: pairs(p.audioTrackIndexes, p.audioTrackNames), audioSel: p.currentAudioTrackIndex, subs: pairs(p.videoSubTitlesIndexes, p.videoSubTitlesNames), subSel: p.currentVideoSubTitleIndex, external: false, pip: false)
         }
         return empty(false, "")
     }
-    private func empty(_ b: Bool, _ e: String) -> PlayerSnap { PlayerSnap(playing: false, buffering: b, ended: false, error: "", pos: 0, dur: 0, width: 0, height: 0, fps: 0, bitrate: 0, dropped: 0, bufferMs: 0, engine: e, audio: [], audioSel: -1, subs: [], subSel: -1, external: false) }
+    private func empty(_ b: Bool, _ e: String) -> PlayerSnap { PlayerSnap(playing: false, buffering: b, ended: false, error: "", pos: 0, dur: 0, width: 0, height: 0, fps: 0, bitrate: 0, dropped: 0, bufferMs: 0, engine: e, audio: [], audioSel: -1, subs: [], subSel: -1, external: false, pip: false) }
     private func ms(_ t: CMTime) -> Int64 { t.isNumeric ? Int64(t.seconds * 1000) : 0 }
     private func r2(_ t: CMTime) -> Int64 { t.isNumeric ? ms(t) : 0 }
     private func tracks(_ g: AVMediaSelectionGroup?) -> [Track] { (g?.options ?? []).enumerated().map { Track(id: Int32($0.offset), name: $0.element.displayName) } }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -64,7 +65,7 @@ private fun Portrait(app: AppState, i: PlayItem, onSheet: () -> Unit) {
                 app.p.Video(app.player, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().tap(t("Kontroller", "Controls")) { ui = !ui })
                 if (ui) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x9916070C), .35f to Color(0x2016070C), .6f to Color(0x2016070C), 1f to Color(0xD916070C))).tap(t("Kontrolleri gizle", "Hide controls")) { ui = false }) {
-                    Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) { IconBtn(I.down, t("Oynatıcıyı kapat", "Close player"), onClick = app::back); LogoMark(26.dp); Spacer(Modifier.weight(1f)); IconBtn(I.pip, t("Pencere içinde pencere", "Picture in picture")) { app.player.pip() }; IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV")) { app.p.showCast() }; IconBtn(I.sub, t("Ses ve altyazı", "Audio and subtitles"), onClick = onSheet) }
+                    Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) { IconBtn(I.down, t("Küçült", "Minimize"), onClick = app::minimize); LogoMark(26.dp); Spacer(Modifier.weight(1f)); IconBtn(I.pip, t("Pencere içinde pencere", "Picture in picture")) { app.minimize() }; IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV")) { app.p.showCast() }; IconBtn(I.sub, t("Ses ve altyazı", "Audio and subtitles"), onClick = onSheet) }
                     Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(34.dp), Alignment.CenterVertically) {
                         if (i.live) IconBtn(I.prev, t("Önceki kanal", "Previous channel"), bg = Color(0x9916070C), size = 48.dp) { app.zap(-1) } else Skip("-10", t("10 saniye geri", "Back 10 seconds"), 48.dp) { app.seek(s.pos - 10_000) }
                         Box(Modifier.size(64.dp).clip(CircleShape).background(C.sil).tap(if (s.playing) t("Duraklat", "Pause") else t("Oynat", "Play")) { app.toggle() }, Alignment.Center) { if (s.buffering) Spinner(28.dp, C.ink) else Ic(if (s.playing) I.pause else I.play, 30.dp, C.ink, true) }
@@ -104,7 +105,7 @@ private fun LiveInfo(app: AppState, i: PlayItem, onSheet: () -> Unit) {
             if (i.live && pr != null && app.canCatchUp(c, pr)) Act(I.refresh, t("Baştan izle", "Start over")) { app.playCatchUp(c, pr) }
             if (!i.live) Act(I.tv, t("Canlıya dön", "Go live")) { app.playChannel(c, false) }
             if (i.live) Act(I.rec, if (rec != null) t("Kaydı durdur", "Stop rec") else t("Kaydet", "Record"), rec != null) { if (rec?.status == RecStatus.Running) app.stopRecording(rec) else app.recordNow(c) }
-            Act(I.grid, t("Çoklu ekran", "Multiview")) { app.stop(); app.back(); app.open(Screen.Multi) }; SleepAct(app); Act(I.sub, t("Ses, altyazı", "Audio, subs"), f = onSheet); Act(I.speed, t("Yayın testi", "Stream test")) { app.open(Screen.StreamTest) } } }
+            Act(I.grid, t("Çoklu ekran", "Multiview")) { app.openMulti() }; SleepAct(app); Act(I.sub, t("Ses, altyazı", "Audio, subs"), f = onSheet); Act(I.speed, t("Yayın testi", "Stream test")) { app.open(Screen.StreamTest) } } }
         val l = app.day(c, app.now - 6 * Time.HOUR, app.now + 12 * Time.HOUR)
         if (l.isNotEmpty()) item { Section(t("Yayın akışı", "Schedule"), Modifier.padding(top = 10.dp), t("Rehberi aç", "Open guide"), { app.home(2) }) {} }
         items(l, key = { it.start }) { p -> val live = p.start <= app.now && p.end > app.now; val arch = app.canCatchUp(c, p) && !live
@@ -168,7 +169,7 @@ private fun FullPlayer(app: AppState, i: PlayItem, onSheet: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     IconBtn(I.back, t("Tam ekrandan çık", "Exit full screen")) { app.fullscreen(false) }; LogoMark(30.dp)
                     Column(Modifier.weight(1f).padding(start = 4.dp)) { Title(if (i.live) i.channel?.let { app.current(it)?.title } ?: i.title else i.title, 25, lines = 1); Txt(listOf(if (i.live) i.title else i.sub, if (s.height > 0) quality(s.height) else "").filter { it.isNotEmpty() }.joinToString(", "), 13, 400, C.soft, lines = 1) }
-                    IconBtn(I.lock, t("Ekranı kilitle", "Lock controls")) { locked = true }; IconBtn(I.pip, t("Pencere içinde pencere", "Picture in picture")) { app.player.pip() }; IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV")) { app.p.showCast() }
+                    IconBtn(I.lock, t("Ekranı kilitle", "Lock controls")) { locked = true }; IconBtn(I.pip, t("Pencere içinde pencere", "Picture in picture")) { app.minimize() }; IconBtn(I.cast, t("Televizyona yansıt", "Cast to TV")) { app.p.showCast() }
                     if (i.live && i.channel != null) IconBtn(I.rec, t("Kaydet", "Record")) { app.recordNow(i.channel) }
                 }
                 Vertical(I.sun, bright, t("Parlaklık", "Brightness"), Modifier.align(Alignment.CenterStart)) { bright = it; app.p.brightness(it) }
@@ -186,7 +187,7 @@ private fun FullPlayer(app: AppState, i: PlayItem, onSheet: () -> Unit) {
                         if (i.live) b(I.rows, t("Kanallar", "Channels")) { chans = true }; b(I.sub, t("Ses ve altyazı", "Audio and subtitles"), onSheet)
                         if (!i.live) b(I.speed, "${app.rate.toString().removeSuffix(".0")}x") { val r = listOf(1f, 1.25f, 1.5f, 2f, .5f); app.rate(r[(r.indexOf(app.rate) + 1) % r.size]) }
                         b(I.aspect, if (app.settings.fill) t("Doldur", "Fill") else t("Sığdır", "Fit")) { val f = !app.settings.fill; app.settings { it.copy(fill = f) }; app.player.fill(f) }
-                        if (i.live) b(I.grid, t("Çoklu ekran", "Multiview")) { app.stop(); app.back(); app.open(Screen.Multi) }
+                        if (i.live) b(I.grid, t("Çoklu ekran", "Multiview")) { app.openMulti() }
                         app.nextEpisode()?.let { n -> b(I.nxt, t("Sonraki bölüm", "Next episode")) { app.playEpisode(i.show!!, n) } }
                     }
                 }
@@ -213,7 +214,7 @@ private fun AudioSheet(app: AppState, onClose: () -> Unit) {
         Title(t("Ses ve altyazı", "Audio and subtitles"), 30, Modifier.padding(bottom = 10.dp)); Txt(t("Ses", "Audio"), 14, 400, C.mut)
         if (s.audio.isEmpty()) opt(t("Varsayılan", "Default"), true) {} else s.audio.forEach { a -> opt(a.name, a.id == s.audioSel) { app.player.selectAudio(a.id) } }
         Txt(t("Altyazı", "Subtitles"), 14, 400, C.mut, Modifier.padding(top = 10.dp)); opt(t("Kapalı", "Off"), s.subSel < 0) { app.player.selectSub(-1) }; s.subs.forEach { a -> opt(a.name, a.id == s.subSel) { app.player.selectSub(a.id) } }
-        if (app.item?.live == false) opt(t("Dosyadan yükle (.srt, .ass)", "Load from file (.srt, .ass)"), false) { scope.launch { app.p.pickFile()?.let { app.player.addSubtitle(it) } } }
+        if (app.item?.live == false) opt(t("Dosyadan yükle (.srt, .ass)", "Load from file (.srt, .ass)"), false) { if (!app.premium) { onClose(); app.fullscreen(false) }; app.withPremium { scope.launch { app.p.pickFile()?.let { app.player.addSubtitle(it) } } } }
         Txt(t("Altyazı boyutu ve rengi", "Subtitle size and color"), 14, 400, C.mut, Modifier.padding(top = 12.dp, bottom = 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) { Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { listOf("A-", "A", "A+").forEachIndexed { i, x -> Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (app.settings.subSize == i) C.sil else C.s2).tap { app.subtitleStyle(i, app.settings.subColor) }, Alignment.Center) { Txt(x, 15, 600, if (app.settings.subSize == i) C.ink else C.sil) } } }
             AppState.SUB_COLORS.forEachIndexed { i, c -> Box(Modifier.size(44.dp).tap(listOf(t("Beyaz", "White"), t("Sarı", "Yellow"), t("Açık mavi", "Light blue"))[i]) { app.subtitleStyle(app.settings.subSize, i) }, Alignment.Center) { Box(Modifier.size(28.dp).border(2.dp, if (app.settings.subColor == i) C.sil else Color.Transparent, CircleShape).padding(5.dp).background(Color(0xFF000000 or c.toLong()), CircleShape)) } } }
@@ -231,7 +232,7 @@ fun MultiScreen(app: AppState) {
     Row(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(3.dp)) { (0 until count).chunked(2).forEach { r -> Row(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { r.forEach { k ->
             val c = slots[k]
-            LaunchedEffect(c?.id, k < count) { if (c != null) app.liveUrls(c).firstOrNull()?.let { players[k].load(PlayRequest(it, true, 0, c.name, "", "", muted = k != focus, background = false)) } }
+            LaunchedEffect(c?.id, k < count) { if (c != null) app.liveUrls(c).firstOrNull()?.let { players[k].load(PlayRequest(it, true, 0, c.name, "", "", muted = k != focus, background = false, main = false, autoPip = false)) } }
             LaunchedEffect(focus) { players[k].volume(if (k == focus) 1f else 0f) }
             Box(Modifier.weight(1f).fillMaxHeight().background(C.s1)) {
                 if (c != null) app.p.Video(players[k], Modifier.fillMaxSize())

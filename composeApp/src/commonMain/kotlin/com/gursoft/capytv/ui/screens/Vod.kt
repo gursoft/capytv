@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 @Composable
 fun Films(app: AppState) {
-    val series = app.filmsShow; val group = app.filmsGroup; var sort by remember { mutableStateOf(0) }
+    val series = app.filmsShow; val group = app.filmsGroup; var sort by rememberSaveable { mutableStateOf(0) }
     val groups = if (series) app.showGroups else app.movieGroups
     val list: List<Any> = remember(series, group, sort, app.movies, app.shows) {
         if (series) app.shows.filter { group.isEmpty() || it.group == group }.let { l -> when (sort) { 0 -> l.sortedByDescending { it.added }; 1 -> l.sortedByDescending { it.rating }; else -> l.sortedBy { it.name.lowercase() } } }
@@ -50,8 +51,10 @@ fun Films(app: AppState) {
             Row(Modifier.weight(1f), Arrangement.spacedBy(18.dp)) { listOf(t("Filmler", "Movies"), t("Diziler", "Series")).forEachIndexed { i, s -> Box(Modifier.heightIn(min = 48.dp).tap { app.filmsShow = i == 1; app.filmsGroup = "" }.semantics { selected = series == (i == 1) }, Alignment.Center) { Title(s, 38, color = if (series == (i == 1)) C.sil else Color(0xFF8D6B73)) } } }
             IconBtn(I.search, t("Ara", "Search")) { app.open(Screen.Search) }; Spacer(Modifier.width(8.dp)); LogoMark(30.dp)
         }
+        val grid = rememberSaveable(series, group, sort, saver = LazyGridState.Saver) { LazyGridState() }
         ChipRow { item { Chip(t("Hepsi", "All"), group.isEmpty()) { app.filmsGroup = "" } }; items(groups) { g -> Chip(g, group == g) { app.filmsGroup = g } } }
-        LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 6.dp, 20.dp, navSpace() + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Spacer(Modifier.height(10.dp))
+        LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), grid, contentPadding = PaddingValues(20.dp, 6.dp, 20.dp, navSpace() + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) { Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Txt(if (series) t("${list.size} dizi", "${list.size} series") else t("${list.size} film", "${list.size} movies"), 15, 400, C.mut)
                 Row(Modifier.heightIn(min = 44.dp).tap { sort = (sort + 1) % 3 }, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt(listOf(t("En yeni", "Newest"), t("Puan", "Rating"), t("Ada göre", "By name"))[sort], 15, 600); Ic(I.down, 18.dp) } } }
@@ -137,7 +140,7 @@ fun ShowDetail(app: AppState, id: String) {
     LaunchedEffect(id, tryNo) { failed = false; failed = !app.loadEpisodes(s) }
     val eps = app.episodes(s); val i = s.info
     val last = app.mine.history.firstOrNull { it.parent == id }; val cont = last?.takeIf { it.unfinished }?.let { l -> eps?.firstOrNull { it.id == l.id } }
-    var season by remember(eps != null) { mutableStateOf(cont?.season ?: eps?.firstOrNull()?.season ?: 1) }
+    var season by rememberSaveable(eps != null) { mutableStateOf(cont?.season ?: eps?.firstOrNull()?.season ?: 1) }
     val seasons = eps?.map { it.season }?.distinct() ?: emptyList(); val similar = remember(s, app.shows) { app.similarShows(s) }
     LazyColumn(Modifier.fillMaxSize().background(C.ground), contentPadding = PaddingValues(bottom = 40.dp + bottomInset())) {
         item { Box { Backdrop(i?.backdrop?.ifEmpty { s.poster } ?: s.poster, s.name, s.group, 400.dp)
@@ -191,7 +194,7 @@ fun PersonPage(app: AppState, name: String) {
 
 @Composable
 fun ContinuePage(app: AppState) {
-    var tab by remember { mutableStateOf(0) }; var edit by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(0) }; var edit by remember { mutableStateOf(false) }
     val l = app.continuing.filter { tab == 0 || (tab == 1 && it.kind == Kind.Movie) || (tab == 2 && it.kind == Kind.Episode) || (tab == 3 && it.kind == Kind.Recording) }
     Page(t("Kaldığın yerden devam et", "Continue watching"), app::back, { Box(Modifier.heightIn(min = 44.dp).tap { edit = !edit }, Alignment.Center) { Txt(if (edit) t("Bitti", "Done") else t("Düzenle", "Edit"), 15, 700) } }) {
         item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) { listOf(t("Hepsi", "All"), t("Filmler", "Movies"), t("Diziler", "Series"), t("Kayıtlar", "Recordings")).forEachIndexed { i, s -> Chip(s, tab == i) { tab = i } } } }
