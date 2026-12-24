@@ -3,6 +3,7 @@ name: Derle ve sına
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ "**.md", "appstore/**", "scripts/asc_*", ".github/workflows/asc.yml" ]
   workflow_dispatch:
 
 concurrency: { group: ci, cancel-in-progress: true }

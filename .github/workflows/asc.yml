@@ -1,0 +1,29 @@
+name: App Store - taslağı doldur
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Ne yapılsın
+        type: choice
+        options: [ metadata, builds, testflight, price ]
+        default: metadata
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    env:
+      BUNDLE_ID: com.gursoft.capytv
+      ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: API anahtarı
+        env:
+          P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID P8; do [ -n "${!v}" ] || { echo "::error::Gizli değer eksik: $v"; exit 1; }; done
+          KEY=$RUNNER_TEMP/AuthKey.p8
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P8" > "$KEY"; else printf '%s' "$P8" | base64 --decode > "$KEY"; fi
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+      - run: pip install --quiet pyjwt cryptography && python3 scripts/asc_${{ inputs.job }}.py

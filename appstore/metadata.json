@@ -1,0 +1,32 @@
+{
+  "copyright": "2026 Gursoft",
+  "primaryCategory": "PHOTO_AND_VIDEO",
+  "secondaryCategory": "ENTERTAINMENT",
+  "privacyPolicyUrl": "https://github.com/gursoft/capytv/blob/main/PRIVACY.md",
+  "supportUrl": "https://www.gursoft.com",
+  "marketingUrl": "https://www.gursoft.com",
+  "review": {
+    "contactFirstName": "Hüseyin",
+    "contactLastName": "GÜRBUNAR",
+    "contactPhone": "+905058245305",
+    "contactEmail": "info@gursoft.com",
+    "demoAccountRequired": false,
+    "notes": "No account or sign-in is needed.\n\nQuick test: on the first screen tap \"Try it with sample content\". It loads short films released by the Blender Foundation under Creative Commons Attribution, and public HLS test streams. No playlist is needed to review the app.\n\nCapyTV is a media player. It contains no channels, playlists or links to third-party services; users add their own sources (Xtream account, M3U link or file).\n\nArbitrary loads: users enter the address of their own server, and many of these servers and home networks use plain HTTP, so App Transport Security exceptions cannot be listed in advance.\n\nBackground audio: playback continues with lock screen controls. Local network: used only when the user's own server is on their network."
+  },
+  "localizations": {
+    "en-US": {
+      "name": "CapyTV: IPTV, M3U & EPG Player",
+      "subtitle": "Live TV, movies and guide",
+      "promotionalText": "Bring your own playlist and watch it like cinema: live channels, movies, series and a full program guide.",
+      "keywords": "xtream,m3u8,playlist,live tv,channel,stream,video player,series,recorder,airplay,mkv,subtitles",
+      "description": "CapyTV plays your own playlists in an interface made for watching. Add your source, and your channels, movies and series appear in one place.\n\nCapyTV is a player. It does not include, provide or sell channels, movies or playlists. Only use sources you have the right to watch.\n\nADD YOUR SOURCE\n• Xtream accounts, M3U links, playlist files and portals\n• More than one source at the same time\n• Sample content to try the app first\n\nLIVE TV\n• Program guide with days, reminders and a now line\n• Replay from the archive when your source supports it\n• Two or four channels on screen at once\n• Record a channel while the app is open\n\nMOVIES AND SERIES\n• Continue where you stopped\n• Plot, cast and rating when your source provides them\n• Suggestions based on what you watched\n• Download movies and episodes to watch offline\n\nPLAYER\n• Audio tracks and subtitles, subtitle files, size and color\n• Playback speed, sleep timer, picture in picture and AirPlay\n• Stream test that shows resolution, speed and buffering\n\nFOR THE FAMILY\n• A separate profile for everyone\n• Kids profile with a daily limit and evening cutoff\n• PIN and Face ID lock\n\nTurkish and English. No account, no ads, no tracking.\n\nSome features depend on what your source and TV support."
+    },
+    "tr": {
+      "name": "CapyTV: IPTV ve M3U Oynatıcı",
+      "subtitle": "Canlı TV, film ve yayın akışı",
+      "promotionalText": "Yayın listeni getir, sinema gibi izle: canlı kanallar, filmler, diziler ve yayın akışı bir arada.",
+      "keywords": "xtream,m3u8,epg,kanal,televizyon,dizi,oynatıcı,liste,maç,altyazı,mkv,airplay,rehber,izle",
+      "description": "CapyTV, kendi yayın listelerini izlemek için yapılmış bir arayüzde oynatır. Kaynağını ekle; kanalların, filmlerin ve dizilerin tek yerde görünsün.\n\nCapyTV bir oynatıcıdır. Kanal, film ya da yayın listesi içermez, sunmaz ve satmaz. Yalnızca izleme hakkın olan kaynakları kullan.\n\nKAYNAĞINI EKLE\n• Xtream hesabı, M3U bağlantısı, liste dosyası ve portal\n• Aynı anda birden fazla kaynak\n• Önce denemek için örnek içerik\n\nCANLI TV\n• Günlere ayrılmış yayın akışı ve hatırlatma\n• Kaynağın destekliyorsa arşivden izleme\n• Ekranda aynı anda iki ya da dört kanal\n• Uygulama açıkken kanal kaydı\n\nFİLM VE DİZİ\n• Kaldığın yerden devam et\n• Kaynağın veriyorsa özet, oyuncu ve puan\n• İzlediklerine göre öneriler\n• Film ve bölümleri indirip internetsiz izleme\n\nOYNATICI\n• Ses ve altyazı seçimi, altyazı dosyası, boyut ve renk\n• Oynatma hızı, uyku süresi, pencere içinde pencere ve AirPlay\n• Çözünürlük, hız ve tampon gösteren yayın testi\n\nAİLE İÇİN\n• Herkese ayrı profil\n• Günlük süre ve akşam sınırı olan çocuk profili\n• PIN ve Face ID kilidi\n\nTürkçe ve İngilizce. Hesap, reklam ve izleme yok.\n\nBazı özellikler kaynağının ve televizyonunun desteğine bağlıdır."
+    }
+  }
+}
