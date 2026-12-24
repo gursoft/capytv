@@ -117,7 +117,7 @@ fun MovieDetail(app: AppState, id: String) {
                     Txt(listOf(m.year, i?.genre?.ifEmpty { m.group } ?: m.group, i?.minutes?.takeIf { it > 0 }?.let(::dur) ?: "", i?.age ?: "").filter { it.isNotEmpty() }.joinToString(", "), 15, 400, C.soft, Modifier.padding(top = 8.dp, bottom = 14.dp))
                     RatingCard(app, id, if (m.rating > 0) m.rating else i?.rating ?: 0.0)
                     Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
-                        Btn(if (h != null) t("${Time.clock(h.pos)} konumundan sürdür", "Resume at ${Time.clock(h.pos)}") else t("Filmi izle", "Play movie"), Modifier.weight(1.8f), I.play) { app.playMovie(m) }
+                        Btn(if (h != null) t("Sürdür: ${Time.clock(h.pos)}", "Resume at ${Time.clock(h.pos)}") else t("Filmi izle", "Play movie"), Modifier.weight(1.8f), I.play) { app.playMovie(m) }
                         Btn(when { dl == null -> t("İndir", "Save"); dl.done -> t("İndi", "Saved"); dl.failed -> t("Olmadı", "Failed"); else -> "%${(dl.progress * 100).toInt()}" }, Modifier.weight(1f), if (dl?.done == true) I.check else I.dl, false) { if (dl == null) app.startDownload(m) else if (dl.failed) { app.removeDownload(dl); app.startDownload(m) } else { app.libraryTab = 2; app.home(4) } }
                     }
                     if (h != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Bar(h.fraction, Modifier.weight(1f)); Txt(left(h.dur - h.pos), 14, 400, C.soft); Box(Modifier.heightIn(min = 44.dp).tap { app.playMovie(m, true) }, Alignment.Center) { Txt(t("Baştan başla", "Start over"), 14, 600) } }
