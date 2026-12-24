@@ -78,6 +78,11 @@ def point(path, usd):
             if abs(float(p["attributes"]["customerPrice"]) - float(u)) < 0.001: print("  ABD fiyatı", u); return p["id"]
     problems.append("Fiyat noktası yok: " + str(usd)); return None
 
+# ---- Henüz gönderilmemiş taslaktaki ürünler kilitlidir: taslağı boşalt (asc_submit yeniden ekler) ----
+for x in every(f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS"):
+    if x["attributes"]["state"] == "READY_FOR_REVIEW":
+        for i in every(f"/v1/reviewSubmissions/{x['id']}/items"): must("Taslaktan çıkarıldı", *api("DELETE", f"/v1/reviewSubmissionItems/{i['id']}"))
+
 # ---- Abonelik grubu ----
 g = next((x for x in every(f"/v1/apps/{APP_ID}/subscriptionGroups?limit=50") if x["attributes"]["referenceName"] == P["group"]["ref"]), None)
 if not g:
@@ -139,6 +144,7 @@ for it in [x for x in P["items"] if "period" not in x]:
         pp = point(f"/v2/inAppPurchases/{pid}/pricePoints?filter[territory]=USA&limit=8000", it["usd"])
         if pp: must("  fiyat", *api("POST", "/v1/inAppPurchasePriceSchedules", {"data": {"type": "inAppPurchasePriceSchedules", "relationships": {"inAppPurchase": rel("inAppPurchases", pid), "baseTerritory": rel("territories", "USA"), "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${p}"}]}}},
             "included": [{"type": "inAppPurchasePrices", "id": "${p}", "attributes": {"startDate": None}, "relationships": {"inAppPurchaseV2": rel("inAppPurchases", pid), "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", pp)}}]}))
+    must("  yeniden kaydedildi", *api("PATCH", f"/v2/inAppPurchases/{pid}", {"data": {"type": "inAppPurchases", "id": pid, "attributes": {"reviewNote": P["note"]}}}))
     st, res = api("GET", f"/v2/inAppPurchases/{pid}/appStoreReviewScreenshot")
     shot("inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", "inAppPurchases", pid, st == 200 and res.get("data"))
 
