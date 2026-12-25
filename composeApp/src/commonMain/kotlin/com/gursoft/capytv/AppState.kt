@@ -367,11 +367,15 @@ class AppState(val p: Platform) {
         if (item?.channel?.id == c.id && item?.live == true && item?.program == null) { if (screen) open(Screen.Play); return@gate }
         scope.launch {
             ensureEpgSoon(c)
-            val urls = liveUrls(c); if (urls.isEmpty()) { say(t("Kanal bağlantısı alınamadı", "Couldn't get the channel link")); return@launch }
+            // iPhone küçük pencereye yalnız HLS alır: TS adresli kanalın önce HLS karşılığı denenir
+            val hls = if (p.isIos && c.src !in noHls) hlsVariant(c.url) else null
+            val urls = listOfNotNull(hls) + liveUrls(c); if (urls.isEmpty()) { say(t("Kanal bağlantısı alınamadı", "Couldn't get the channel link")); return@launch }
             start(PlayItem(Kind.Channel, c.id, c.name, current(c)?.title ?: c.group, c.logo, urls, true, channel = c), screen)
             mine { it.copy(recent = (listOf(c.id) + it.recent).distinct().take(20)) }
         }
     }
+    /** HLS vermediği görülen kaynaklar: bu açılışta bir daha denenmez */
+    private val noHls = HashSet<String>()
     private fun ensureEpgSoon(c: Channel) { scope.launch { ensureEpg(c) } }
     suspend fun liveUrls(c: Channel): List<String> {
         val s = saved.sources.firstOrNull { it.id == c.src } ?: return emptyList()
@@ -449,7 +453,7 @@ class AppState(val p: Platform) {
             val s = player.snap(); snap = s
             if (pipWait > 0 && (s.pip || now > pipWait)) closePlayPage()
             when (player.pipEvent()) { 1 -> showPlayer(); 2 -> if (top != Screen.Play) { stop(); return } }
-            if (s.playing && s.pos > 0 || s.width > 0) played = true
+            if (s.playing && s.pos > 0 || s.width > 0) { played = true; if (urlIndex == 1) i.channel?.let { if (hlsVariant(it.url) == i.urls[0]) noHls += it.src } }
             if (s.bitrate > 0 && now / 500 % 2 == 0L) { speed += s.bitrate / 1_000_000f; if (speed.size > 30) speed.removeAt(0) }
             val stuck = !played && now - loadedAt > 25_000
             if ((s.error.isNotEmpty() || stuck) && !failed) {

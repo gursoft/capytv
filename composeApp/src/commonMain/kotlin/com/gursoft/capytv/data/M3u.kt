@@ -72,3 +72,7 @@ object M3u {
         return Catalog(channels, movies, s, epg)
     }
 }
+
+private val TS_LIVE = Regex("^(https?://[^/?#]+)/(?:live/)?([^/?#]+)/([^/?#]+)/(\\d+)(?:\\.ts)?$", RegexOption.IGNORE_CASE)
+/** "http://sunucu/kullanıcı/şifre/123(.ts)" biçimindeki canlı adresin HLS karşılığı; başka biçimde null */
+fun hlsVariant(url: String): String? = TS_LIVE.find(url)?.destructured?.let { (host, user, pass, id) -> "$host/live/$user/$pass/$id.m3u8" }
