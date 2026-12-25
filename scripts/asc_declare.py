@@ -57,7 +57,7 @@ st, res = api("GET", f"/v1/appInfos/{INFO}/ageRatingDeclaration")
 A = res["data"]; have = A["attributes"]; print("Sorular:", have)
 no = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy", "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"]
 val = {k: "NONE" for k in no}
-val.update({k: False for k in ("advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "ageAssurance", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia")})
+val.update({k: False for k in ("advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "ageAssurance", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia", "sharedLocation", "datingAndRelationships")})
 val["parentalControls"] = True   # PIN, çocuk profili ve günlük süre
 # Örnek filmler (Sintel, Tears of Steel) çizgi/fantastik dövüş sahneleri içerir
 val["violenceCartoonOrFantasy"] = "INFREQUENT_OR_MILD"
