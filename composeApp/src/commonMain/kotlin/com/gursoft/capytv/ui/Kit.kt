@@ -126,13 +126,24 @@ fun Score(v: Double, size: Int = 13) { if (v > 0) Row(verticalAlignment = Alignm
 fun score(v: Double): String { val n = kotlin.math.round(v * 10).toInt(); return "${n / 10}${t(",", ".")}${n % 10}" }
 
 /** Logo kendi renkleriyle, beyaz karede: koyu zeminde lacivert üçgen kaybolmasın */
+/** Premium açıkken logonun zemini altın olur, yanına taç gelir */
+val LocalPremium = compositionLocalOf { false }
+private val GOLD = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE280), Color(0xFFE7AA26)))
+
 @Composable
-fun LogoMark(size: Dp = 34.dp) = Box(Modifier.size(size).clip(RoundedCornerShape(size / 4)).background(Color.White).semantics { contentDescription = "CapyTV" }, Alignment.Center) {
-    Image(painterResource(Res.drawable.logo_mark), null, Modifier.padding(size / 9).fillMaxSize(), contentScale = ContentScale.Fit)
+fun LogoMark(size: Dp = 34.dp, crown: Boolean = true) {
+    val gold = LocalPremium.current; val shape = RoundedCornerShape(size / 4)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(size).clip(shape).then(if (gold) Modifier.background(GOLD) else Modifier.background(Color.White)).semantics { contentDescription = if (gold) "CapyTV Premium" else "CapyTV" }, Alignment.Center) {
+            Image(painterResource(Res.drawable.logo_mark), null, Modifier.padding(size / 9).fillMaxSize(), contentScale = ContentScale.Fit)
+        }
+        if (gold && crown) Ic(I.crown, minOf(size * .56f, 28.dp), C.gold, w = 2f)
+    }
 }
 @Composable
 fun Logo(size: Dp = 34.dp) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-    LogoMark(size); Row { Txt("Capy", (size.value * .62f).toInt(), 700); Txt("TV", (size.value * .62f).toInt(), 700, C.teal) } }
+    LogoMark(size, crown = false); Row { Txt("Capy", (size.value * .62f).toInt(), 700); Txt("TV", (size.value * .62f).toInt(), 700, C.teal) }
+    if (LocalPremium.current) Ic(I.crown, size * .6f, C.gold, w = 2f) }
 
 private val SCENES: List<Pair<String, DrawableResource>> = listOf(
     "tuz" to Res.drawable.scene_tuz, "vapur" to Res.drawable.scene_vapur, "kar" to Res.drawable.scene_kar, "fener" to Res.drawable.scene_fener, "gece" to Res.drawable.scene_gece,

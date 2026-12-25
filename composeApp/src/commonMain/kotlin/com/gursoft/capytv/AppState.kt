@@ -443,11 +443,14 @@ class AppState(val p: Platform) {
         mine { it.copy(history = (listOf(h) + it.history.filter { x -> x.id != h.id }).take(200)) }
     }
 
+    private var iconChecked = false
+    /** Ana ekran simgesini Premium durumuna ve ayara uydurur. Satın alma penceresi kapansın diye az bekler. */
+    fun syncIcon() { scope.launch { delay(1500); p.goldIcon(premium && settings.goldIcon) } }
     fun setPremium(on: Boolean) { update { it.copy(premium = on) }; playerOrNull?.let { it.airplay(on); it.pipAuto(on && settings.pipLeave) } }
     private fun tick() {
         val now = p.now()
         if (now - this.now > 5_000) this.now = now
-        val pre = p.premium(); if (pre >= 0 && (pre == 1) != saved.premium) setPremium(pre == 1)
+        val pre = p.premium(); if (pre >= 0) { val change = (pre == 1) != saved.premium; if (change) setPremium(pre == 1); if (change || !iconChecked) { iconChecked = true; syncIcon() } }
         val i = item
         if (i != null) {
             val s = player.snap(); snap = s

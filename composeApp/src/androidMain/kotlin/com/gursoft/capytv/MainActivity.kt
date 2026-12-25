@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         setContent { App(app, splash = savedInstanceState == null) }
     }
     override fun onResume() { super.onResume(); Graph.get(this).first.activity = this }
-    override fun onStop() { super.onStop(); val (p, app) = Graph.get(this); if (!app.settings.background && !isInPictureInPictureMode) p.pauseAll() }
+    override fun onStop() { super.onStop(); val (p, app) = Graph.get(this); if (!app.settings.background && !isInPictureInPictureMode) p.pauseAll(); if (!isInPictureInPictureMode) p.applyIcon() }
     /** Uygulamadan çıkınca yayın küçük pencerede sürer */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint(); val app = Graph.get(this).second

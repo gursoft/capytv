@@ -110,6 +110,11 @@ final class NativeBridge: NSObject, IosNative, UIDocumentPickerDelegate {
     func plans(done: any PlansCallback) { Task { @MainActor in done.onResult(list: await Shop.shared.plans()) } }
     func buy(id: String, done: any TextCallback) { Task { @MainActor in done.onResult(value: await Shop.shared.buy(id)) } }
     func restorePurchases(done: any FlagCallback) { Task { @MainActor in done.onResult(ok: await Shop.shared.restore()) } }
+    func goldIcon(on: Bool) {
+        let a = UIApplication.shared, name: String? = on ? "AppIconGold" : nil
+        guard a.supportsAlternateIcons, a.alternateIconName != name, a.applicationState == .active else { return }
+        a.setAlternateIconName(name)
+    }
     func manageSubscription() { guard let s = Self.scene() else { return }; Task { @MainActor in try? await AppStore.showManageSubscriptions(in: s) } }
 
     func share(text: String) {

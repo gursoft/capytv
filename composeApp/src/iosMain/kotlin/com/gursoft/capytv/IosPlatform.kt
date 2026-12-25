@@ -62,6 +62,7 @@ interface IosNative {
     fun buy(id: String, done: TextCallback)
     fun restorePurchases(done: FlagCallback)
     fun manageSubscription()
+    fun goldIcon(on: Boolean)
 }
 
 class IosPlatform(private val n: IosNative) : Platform {
@@ -102,6 +103,7 @@ class IosPlatform(private val n: IosNative) : Platform {
     override suspend fun buy(id: String): String = suspendCancellableCoroutine { c -> n.buy(id, object : TextCallback { override fun onResult(value: String?) { if (c.isActive) c.resume(value ?: "error") } }) }
     override suspend fun restorePurchases(): Boolean = flag { n.restorePurchases(it) }
     override fun manageSubscription() = n.manageSubscription()
+    override fun goldIcon(on: Boolean) = n.goldIcon(on)
     @Composable override fun Back(enabled: Boolean, onBack: () -> Unit) {}
 
     private suspend fun flag(call: (FlagCallback) -> Unit): Boolean = suspendCancellableCoroutine { c -> call(object : FlagCallback { override fun onResult(ok: Boolean) { if (c.isActive) c.resume(ok) } }) }

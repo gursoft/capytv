@@ -129,6 +129,15 @@ class AndroidPlatform(private val ctx: Context) : Platform {
     override suspend fun buy(id: String) = billing.buy(id)
     override suspend fun restorePurchases() = billing.refresh()
     override fun manageSubscription() = openUrl("https://play.google.com/store/account/subscriptions?package=${ctx.packageName}")
+    /** Simge, uygulama kapanmasın diye arka plana geçince değiştirilir */
+    private var gold: Boolean? = null
+    override fun goldIcon(on: Boolean) { gold = on }
+    fun applyIcon() {
+        val on = gold ?: return; gold = null
+        fun set(name: String, state: Boolean) = ctx.packageManager.setComponentEnabledSetting(android.content.ComponentName(ctx, "com.gursoft.capytv.$name"),
+            if (state) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+        runCatching { if (on) { set("IconGold", true); set("IconWhite", false) } else { set("IconWhite", true); set("IconGold", false) } }
+    }
     @Composable override fun Back(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
 }
 

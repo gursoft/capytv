@@ -38,7 +38,7 @@ fun PremiumPage(app: AppState) {
                 listOf(
                     Triple(t("Yayın listesi", "Playlists"), "1", t("Sınırsız", "Unlimited")), Triple(t("Canlı TV, film ve dizi", "Live TV, movies and series"), "+", "+"), Triple(t("Yayın akışı ve hatırlatma", "Guide and reminders"), "+", "+"),
                     Triple(t("Küçük pencere ve AirPlay", "Small window and AirPlay"), "", "+"), Triple(t("Kanal kaydı", "Channel recording"), "", "+"), Triple(t("Film ve bölüm indirme", "Movie and episode downloads"), "", "+"),
-                    Triple(t("Çoklu ekran", "Multiview"), "", "+"), Triple(t("Arşivden izleme", "Archive replay"), "", "+"), Triple(t("Altyazı dosyası yükleme", "Subtitle files"), "", "+"), Triple(t("Profil", "Profiles"), "1", t("Sınırsız", "Unlimited")),
+                    Triple(t("Çoklu ekran", "Multiview"), "", "+"), Triple(t("Arşivden izleme", "Archive replay"), "", "+"), Triple(t("Altyazı dosyası yükleme", "Subtitle files"), "", "+"), Triple(t("Profil", "Profiles"), "1", t("Sınırsız", "Unlimited")), Triple(t("Altın logo ve uygulama simgesi", "Gold logo and app icon"), "", "+"),
                 ).forEach { (n, a, b) -> Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) { Txt(n, 15, 500, modifier = Modifier.weight(1f)); Cell(a, C.mut); Cell(b, C.sil) } }
                 Spacer(Modifier.height(16.dp))
                 when {
@@ -52,7 +52,7 @@ fun PremiumPage(app: AppState) {
                                 Column(Modifier.weight(1f)) { Txt(listOf(t("Aylık", "Monthly"), t("Yıllık", "Yearly"), t("Ömür boyu", "Lifetime"))[p.kind], 17, 700); Txt(listOf(t("Her ay yenilenir", "Renews every month"), t("Her yıl yenilenir", "Renews every year"), t("Tek ödeme, abonelik değil", "One payment, not a subscription"))[p.kind], 14, 400, C.soft) }
                                 Txt(p.price + listOf(t(" / ay", " / month"), t(" / yıl", " / year"), "")[p.kind], 17, 700) } }
                         Btn(if (plan?.kind == 2) t("Satın al", "Buy") else t("Abone ol", "Subscribe"), Modifier.fillMaxWidth().padding(top = 6.dp), busy = busy) { val p = plan ?: return@Btn; busy = true
-                            scope.launch { val r = app.p.buy(p.id); busy = false; when (r) { "ok" -> { app.say(t("Premium açıldı", "Premium is on")); app.setPremium(true); if (app.top == com.gursoft.capytv.Screen.Premium) app.back() }; "pending" -> app.say(t("Satın alma onay bekliyor", "The purchase is waiting for approval")); "error" -> app.say(t("Satın alma tamamlanamadı", "The purchase didn't go through")) } } }
+                            scope.launch { val r = app.p.buy(p.id); busy = false; when (r) { "ok" -> { app.say(t("Premium açıldı", "Premium is on")); app.setPremium(true); app.syncIcon(); if (app.top == com.gursoft.capytv.Screen.Premium) app.back() }; "pending" -> app.say(t("Satın alma onay bekliyor", "The purchase is waiting for approval")); "error" -> app.say(t("Satın alma tamamlanamadı", "The purchase didn't go through")) } } }
                         Txt(if (plan?.kind == 2) t("Ödeme bir kez alınır.", "You are charged once.") else t("Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse aynı fiyattan yenilenir. Mağaza hesabının ayarlarından istediğin zaman iptal edebilirsin.", "The subscription renews at the same price unless you cancel at least 24 hours before the period ends. Cancel anytime in your store account settings."), 13, 400, C.mut, Modifier.fillMaxWidth().padding(top = 12.dp), align = TextAlign.Center)
                     }
                 }

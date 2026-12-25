@@ -54,5 +54,7 @@ interface Platform {
     suspend fun buy(id: String): String
     suspend fun restorePurchases(): Boolean
     fun manageSubscription()
+    /** Ana ekrandaki simge: altın ya da beyaz */
+    fun goldIcon(on: Boolean)
     @Composable fun Back(enabled: Boolean, onBack: () -> Unit)
 }

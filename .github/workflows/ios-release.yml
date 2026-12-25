@@ -93,6 +93,7 @@ jobs:
             <key>destination</key><string>export</string>
           </dict></plist>
           PLIST
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:AppIconGold" build/CapyTV.xcarchive/Products/Applications/CapyTV.app/Info.plist
           # Apple sunucusu zaman aşımına uğrarsa yeniden dener
           for n in 1 2 3 4 5; do
           rm -rf build/ipa

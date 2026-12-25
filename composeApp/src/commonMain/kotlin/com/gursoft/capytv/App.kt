@@ -45,7 +45,10 @@ import com.gursoft.capytv.ui.screens.*
 private val WAVES = floatArrayOf(1f, .99f, .94f, .84f, .74f, .64f, .45f, .35f, .17f, .06f, 0f, .05f, .19f, .39f, .52f, .72f, .87f, .68f, .46f, .31f, .17f, .02f, .05f, .25f, .4f, .54f, .81f, .97f, .83f, 1f)
 
 @Composable
-fun App(app: AppState, splash: Boolean) = CapyTheme {
+fun App(app: AppState, splash: Boolean) = CompositionLocalProvider(LocalPremium provides app.premium) { AppBody(app, splash) }
+
+@Composable
+private fun AppBody(app: AppState, splash: Boolean) = CapyTheme {
     CompositionLocalProvider(LocalApp provides app) {
         var intro by remember { mutableStateOf(splash) }
         Box(Modifier.fillMaxSize().background(C.ground)) {

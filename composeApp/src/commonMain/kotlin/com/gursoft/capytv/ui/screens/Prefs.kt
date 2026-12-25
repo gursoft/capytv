@@ -66,6 +66,7 @@ fun SettingsPage(app: AppState) {
             if (app.p.hasBiometrics && s.pin.isNotEmpty()) RowItem(I.face, t("PIN yerine yüz veya parmak izi", "Use Face ID or fingerprint for PIN"), toggle = s.biometric) { app.settings { it.copy(biometric = !it.biometric) } } } }
         item { Group(t("Uygulama", "App")) {
             RowItem(I.globe, t("Dil", "Language"), when (s.lang) { "tr" -> "Türkçe"; "en" -> "English"; else -> t("Telefonun dili", "Phone language") }) { lang = true }
+            RowItem(I.crown, t("Altın uygulama simgesi", "Gold app icon"), if (app.premium) "" else "Premium", toggle = if (app.premium) s.goldIcon else null) { app.withPremium { app.settings { it.copy(goldIcon = !it.goldIcon) }; app.syncIcon() } }
             RowItem(I.dl, t("Depolama", "Storage"), sizeText(app.usedBytes)) { app.libraryTab = 2; app.home(4) }
             RowItem(I.bell, t("Hatırlatmalar", "Reminders"), "${app.saved.reminders.size}") { app.open(Screen.Alerts) }
             RowItem(I.info, t("Hakkında", "About")) { app.open(Screen.About) } } }
